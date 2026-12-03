@@ -4,9 +4,10 @@ const $ = (id) => document.getElementById(id);
 
 async function statusLaden() {
   const s = await (await fetch("/api/status")).json();
-  $("status").textContent =
-    (s.ollama_erreichbar ? "🟢 Ollama läuft" : "🔴 Ollama aus") +
-    ` · offen: ${s.offen} · wartend: ${s.wartend_im_eingang}`;
+  const engine = s.engine === "tesseract"
+    ? (s.ocr_bereit ? "🟢 OCR (Tesseract) bereit" : "🔴 Tesseract fehlt")
+    : (s.ollama_erreichbar ? "🟢 Ollama läuft" : "🔴 Ollama aus");
+  $("status").textContent = `${engine} · offen: ${s.offen} · wartend: ${s.wartend_im_eingang}`;
 }
 
 async function naechstenLaden() {

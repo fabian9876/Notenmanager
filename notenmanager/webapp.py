@@ -5,7 +5,7 @@ from pathlib import Path
 import config
 from flask import Flask, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
-from notenmanager import immich_client, ollama_client, settings_store, sorter, watcher
+from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, watcher
 
 
 def _lade_pruefungen(pruefung: Path):
@@ -39,7 +39,10 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     @app.get("/api/status")
     def status():
         s = settings_store.load()
+        engine = s.get("ocr_engine", "ollama")
         return jsonify({
+            "engine": engine,
+            "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),
             "offen": len(_lade_pruefungen(pruefung)),
             "wartend_im_eingang": len([p for p in eingang.iterdir()
@@ -111,10 +114,15 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         if eintrag is None:
             return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
         s = settings_store.load()
-        if not ollama_client.ist_erreichbar(s["ollama_url"]):
-            return jsonify({"ok": False, "fehler": "Ollama ist gerade nicht erreichbar"}), 503
-        roh = ollama_client.bild_auswerten(pruefung / eintrag["datei"], s["ollama_url"], s["model"])
-        neu = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
+        if s.get("ocr_engine", "ollama") == "tesseract":
+            if not ocr_engine.ist_verfuegbar():
+                return jsonify({"ok": False, "fehler": "tesseract nicht installiert"}), 503
+            neu = ocr_engine.extrahiere_eintrag(ocr_engine.datei_text(pruefung / eintrag["datei"]), config.TYPEN)
+        else:
+            if not ollama_client.ist_erreichbar(s["ollama_url"]):
+                return jsonify({"ok": False, "fehler": "Ollama ist gerade nicht erreichbar"}), 503
+            roh = ollama_client.bild_auswerten(pruefung / eintrag["datei"], s["ollama_url"], s["model"])
+            neu = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
         eintrag.update(neu)
         meta_pfad.write_text(json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
         return jsonify({"ok": True, "eintrag": eintrag})

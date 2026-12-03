@@ -23,16 +23,21 @@ def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
     immich = immich_client.sync(s["immich_url"], s["immich_api_key"],
                                 root / "immich_state.json", eingang, config.ERLAUBTE_ENDUNGEN)
 
-    if not ollama_client.ist_erreichbar(ollama_url):
-        verbleibend = [p.name for p in sorted(eingang.iterdir()) if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]
-        return {"ollama_erreichbar": False, "verarbeitet": 0, "wartend": verbleibend, "fehler": [], "immich": immich}
-
     engine = s.get("ocr_engine", "ollama")
+    ollama_ok = ollama_client.ist_erreichbar(ollama_url)
+
+    def _warteliste():
+        return [p.name for p in sorted(eingang.iterdir()) if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]
+
+    if engine == "ollama" and not ollama_ok:
+        return {"ollama_erreichbar": False, "engine": engine, "verarbeitet": 0,
+                "wartend": _warteliste(), "fehler": [], "immich": immich}
+
     if engine == "tesseract" and not ocr_engine.ist_verfuegbar():
-        return {"ollama_erreichbar": ollama_client.ist_erreichbar(ollama_url),
-                "verarbeitet": 0, "wartend": [p.name for p in sorted(eingang.iterdir())
-                                             if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN],
-                "fehler": [{"datei": "-", "fehler": "tesseract nicht installiert"}], "immich": immich}
+        return {"ollama_erreichbar": ollama_ok, "engine": engine, "verarbeitet": 0,
+                "wartend": _warteliste(),
+                "fehler": [{"datei": "-", "fehler": "tesseract nicht im Container installiert (Image neu bauen)"}],
+                "immich": immich}
 
     verarbeitet, fehler, wartend = 0, [], []
     for datei in sorted(eingang.iterdir()):
@@ -55,7 +60,8 @@ def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
         except Exception as e:
             fehler.append({"datei": datei.name, "fehler": str(e)})
             wartend.append(datei.name)
-    return {"ollama_erreichbar": True, "verarbeitet": verarbeitet, "wartend": wartend, "fehler": fehler, "immich": immich}
+    return {"ollama_erreichbar": ollama_ok, "engine": engine, "verarbeitet": verarbeitet,
+            "wartend": wartend, "fehler": fehler, "immich": immich}
 
 
 def watch(interval: float | None = None, root: Path = config.DATA_ROOT) -> None:
