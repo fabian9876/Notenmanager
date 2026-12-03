@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notenmanager – Prüfung</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Notenmanager</h1>
+    <div id="status">lädt …</div>
+  </header>
+  <main>
+    <div id="karte" class="karte">
+      <img id="bild" alt="Dokumentfoto">
+      <div class="felder">
+        <div><b>Fach:</b> <span id="fach"></span></div>
+        <div><b>Datum:</b> <span id="datum"></span></div>
+        <div><b>Typ:</b> <span id="typ"></span></div>
+        <div><b>Titel:</b> <span id="titel"></span></div>
+        <div><b>Noten:</b> <span id="noten"></span></div>
+      </div>
+      <form id="korrektur" class="korrektur" hidden>
+        <input id="k-fach" placeholder="Fach">
+        <input id="k-datum" placeholder="Datum (YYYY-MM-DD)">
+        <select id="k-typ"></select>
+        <input id="k-titel" placeholder="Titel">
+        <button type="submit">Korrigiert einsortieren</button>
+      </form>
+    </div>
+    <div id="leer" hidden>Alles erledigt. 🎉</div>
+    <div class=" Knoepfe">
+      <button id="btn-links" class="swipe links">⬅ Falsch</button>
+      <button id="btn-erneut">🤖 KI erneut</button>
+      <button id="btn-rechts" class="swipe rechts">Richtig ➡</button>
+    </div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

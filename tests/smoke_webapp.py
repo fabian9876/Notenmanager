@@ -1,0 +1,46 @@
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from notenmanager.webapp import create_app
+
+tmp = Path(tempfile.mkdtemp())
+pruefung = tmp / "zur_pruefung"
+pruefung.mkdir(parents=True)
+(pruefung / "abc123.jpg").write_bytes(b"fake-bild")
+(pruefung / "abc123.json").write_text(json.dumps({
+    "id": "abc123", "datei": "abc123.jpg", "fach": "Mathe", "datum": "2025-03-10",
+    "typ": "Klassenarbeit", "titel": "KA Terme", "noten": ["2"]}), encoding="utf-8")
+
+app = create_app(root=tmp)
+client = app.test_client()
+
+s = client.get("/api/status").get_json()
+assert s["offen"] == 1, s
+
+n = client.get("/api/naechster").get_json()
+assert n["eintrag"]["fach"] == "Mathe" and n["bild_url"] == "/bilder/abc123.jpg", n
+
+r = client.post("/api/bestaetigen", json={"id": "abc123"})
+assert r.get_json()["ok"], r.get_json()
+ziel = tmp / "Notenmanager" / "Mathe" / "2025"
+assert list(ziel.glob("01_*.jpg")), "Datei nicht in Ablage"
+assert not (pruefung / "abc123.json").exists()
+assert client.get("/api/naechster").get_json()["leer"] is True
+
+(pruefung / "def456.jpg").write_bytes(b"x")
+(pruefung / "def456.json").write_text(json.dumps({
+    "id": "def456", "datei": "def456.jpg", "fach": "Deutsch", "datum": "2025-05-01",
+    "typ": "Hausaufgabe", "titel": "Lektuere", "noten": []}), encoding="utf-8")
+r = client.post("/api/korrigieren", json={"id": "def456", "fach": "Englisch", "datum": "2025-05-02",
+                                          "typ": "Hausaufgabe", "titel": "Vokabeln"})
+assert r.get_json()["ok"], r.get_json()
+assert list((tmp / "Notenmanager" / "Englisch" / "2025").glob("01_2025-05-02_*.jpg"))
+
+r = client.post("/api/erneut", json={"id": "gibtsnicht"})
+assert r.status_code == 404
+
+print("SMOKE OK")

@@ -1,0 +1,116 @@
+import json
+from pathlib import Path
+
+import config
+from flask import Flask, jsonify, render_template, request, send_from_directory
+from notenmanager import ollama_client, sorter, watcher
+
+
+def _lade_pruefungen(pruefung: Path):
+    items = []
+    for meta_pfad in sorted(pruefung.glob("*.json")):
+        try:
+            eintrag = json.loads(meta_pfad.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        bild = pruefung / eintrag.get("datei", "")
+        if not bild.exists():
+            continue
+        items.append(eintrag)
+    return items
+
+
+def create_app(root: Path = config.PROJECT_ROOT) -> Flask:
+    app = Flask(__name__, template_folder=str(root / "templates"),
+                static_folder=str(root / "static"))
+    pruefung = root / "zur_pruefung"
+    eingang = root / "eingang"
+    ablage = root / "Notenmanager"
+    index_csv = ablage / "index.csv"
+    for d in (pruefung, eingang, ablage):
+        d.mkdir(parents=True, exist_ok=True)
+
+    @app.get("/")
+    def index():
+        return render_template("index.html")
+
+    @app.get("/api/status")
+    def status():
+        return jsonify({
+            "ollama_erreichbar": ollama_client.ist_erreichbar(config.OLLAMA_URL),
+            "offen": len(_lade_pruefungen(pruefung)),
+            "wartend_im_eingang": len([p for p in eingang.iterdir()
+                                       if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]) if eingang.exists() else 0,
+        })
+
+    @app.get("/api/naechster")
+    def naechster():
+        items = _lade_pruefungen(pruefung)
+        if not items:
+            return jsonify({"leer": True})
+        eintrag = items[0]
+        return jsonify({"leer": False, "eintrag": eintrag,
+                        "bild_url": f"/bilder/{eintrag['datei']}"})
+
+    @app.get("/bilder/<dateiname>")
+    def bilder(dateiname):
+        return send_from_directory(pruefung, dateiname)
+
+    def _eintrag_finden(eid: str):
+        meta_pfad = pruefung / f"{eid}.json"
+        if not meta_pfad.exists():
+            return None, None
+        eintrag = json.loads(meta_pfad.read_text(encoding="utf-8"))
+        return eintrag, meta_pfad
+
+    def _abschliessen(eintrag, meta_pfad, status):
+        bild = pruefung / eintrag["datei"]
+        ziel = sorter.in_ablage(ablage, index_csv, eintrag, bild, status=status)
+        meta_pfad.unlink()
+        return ziel
+
+    @app.post("/api/bestaetigen")
+    def bestaetigen():
+        eid = (request.get_json(silent=True) or {}).get("id", "")
+        eintrag, meta_pfad = _eintrag_finden(eid)
+        if eintrag is None:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        ziel = _abschliessen(eintrag, meta_pfad, "bestaetigt")
+        return jsonify({"ok": True, "ziel": str(ziel)})
+
+    @app.post("/api/korrigieren")
+    def korrigieren():
+        daten = request.get_json(silent=True) or {}
+        eintrag, meta_pfad = _eintrag_finden(daten.get("id", ""))
+        if eintrag is None:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        gemischt = {**eintrag, **{k: daten.get(k, eintrag.get(k)) for k in ("fach", "datum", "typ", "titel")}}
+        eintrag = {**eintrag, **ollama_client.normalisiere_eintrag(gemischt, config.TYPEN)}
+        ziel = _abschliessen(eintrag, meta_pfad, "korrigiert")
+        return jsonify({"ok": True, "ziel": str(ziel)})
+
+    @app.post("/api/erneut")
+    def erneut():
+        eid = (request.get_json(silent=True) or {}).get("id", "")
+        eintrag, meta_pfad = _eintrag_finden(eid)
+        if eintrag is None:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        if not ollama_client.ist_erreichbar(config.OLLAMA_URL):
+            return jsonify({"ok": False, "fehler": "Ollama ist gerade nicht erreichbar"}), 503
+        roh = ollama_client.bild_auswerten(pruefung / eintrag["datei"], config.OLLAMA_URL, config.MODEL)
+        neu = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
+        eintrag.update(neu)
+        meta_pfad.write_text(json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
+        return jsonify({"ok": True, "eintrag": eintrag})
+
+    return app
+
+
+def main() -> None:
+    app = create_app()
+    print("Swipe-App laeuft auf http://localhost:5000 (im Browser am PC oder Handy im selben WLAN oeffnen)")
+    app.run(host="0.0.0.0", port=5000)
+
+
+if __name__ == "__main__":
+    main()
