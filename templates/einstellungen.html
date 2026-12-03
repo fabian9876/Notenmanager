@@ -5,21 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Notenmanager – Einstellungen</title>
   <link rel="stylesheet" href="/static/style.css">
-  <style>
-    .settings { width: 100%; max-width: 480px; padding: 0 16px 24px; }
-    .settings label { display: block; margin-top: 14px; font-size: 0.85rem; color: #9aa; }
-    .settings input {
-      width: 100%; padding: 10px; margin-top: 4px; border-radius: 8px;
-      border: 1px solid #444; background: #1e222b; color: #eee;
-    }
-    .settings button {
-      margin-top: 18px; padding: 12px 18px; border-radius: 10px; border: none;
-      background: #2e7d32; color: #fff; font-size: 1rem; cursor: pointer;
-    }
-    .settings .test { background: #37474f; margin-left: 8px; }
-    #msg { margin-top: 14px; font-size: 0.9rem; color: #8bc34a; }
-    a.zurueck { color: #9aa; font-size: 0.85rem; text-decoration: none; }
-  </style>
 </head>
 <body>
   <header>
@@ -28,14 +13,14 @@
   </header>
   <main>
     <form class="settings" id="form">
-      <label>Ollama-URL
-        <input id="ollama_url" type="text" placeholder="http://localhost:11434">
-      </label>
       <label>OCR-Engine
-        <select id="ocr_engine" style="width:100%;padding:10px;margin-top:4px;border-radius:8px;border:1px solid #444;background:#1e222b;color:#eee">
+        <select id="ocr_engine">
           <option value="tesseract">Tesseract (läuft im Container, kein Ollama nötig)</option>
           <option value="ollama">Ollama Vision-Modell (extern)</option>
         </select>
+      </label>
+      <label>Ollama-URL (nur bei Ollama-Engine)
+        <input id="ollama_url" type="text" placeholder="http://localhost:11434">
       </label>
       <label>KI-Modell (nur bei Ollama-Engine)
         <input id="model" type="text" placeholder="qwen2.5vl">

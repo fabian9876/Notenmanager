@@ -3,31 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Notenmanager – Prüfung</title>
+  <title>Notenmanager</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header>
     <h1>Notenmanager</h1>
-    <div>
-      <a href="/einstellungen" style="color:#9aa;text-decoration:none;font-size:1.2rem">⚙</a>
+    <div class="right">
       <span id="status">lädt …</span>
+      <a class="gear" href="/einstellungen" title="Einstellungen">⚙</a>
     </div>
   </header>
-  <div class="upload">
-    <label for="uploadInput">📷 Fotos hochladen:</label>
-    <input type="file" id="uploadInput" multiple accept="image/*,.pdf">
-    <span id="uploadStatus"></span>
-  </div>
   <main>
+    <div class="upload">
+      <label for="uploadInput">📷 Fotos hochladen</label>
+      <input type="file" id="uploadInput" multiple accept="image/*,.pdf">
+      <span id="uploadStatus"></span>
+    </div>
+
     <div id="karte" class="karte">
       <img id="bild" alt="Dokumentfoto">
-      <div class="felder">
-        <div><b>Fach:</b> <span id="fach"></span></div>
-        <div><b>Datum:</b> <span id="datum"></span></div>
-        <div><b>Typ:</b> <span id="typ"></span></div>
-        <div><b>Titel:</b> <span id="titel"></span></div>
-        <div><b>Noten:</b> <span id="noten"></span></div>
+      <div class="chips">
+        <span class="chip"><b>Fach</b><span id="fach"></span></span>
+        <span class="chip"><b>Datum</b><span id="datum"></span></span>
+        <span class="chip"><b>Typ</b><span id="typ"></span></span>
+        <span class="chip"><b>Titel</b><span id="titel"></span></span>
+        <span class="chip noten"><b>Noten</b><span id="noten"></span></span>
       </div>
       <form id="korrektur" class="korrektur" hidden>
         <input id="k-fach" placeholder="Fach">
@@ -38,10 +39,11 @@
       </form>
     </div>
     <div id="leer" hidden>Alles erledigt. 🎉</div>
-    <div class=" Knoepfe">
-      <button id="btn-links" class="swipe links">⬅ Falsch</button>
+
+    <div class="Knoepfe">
+      <button id="btn-links" class="swipe links">✖ Falsch</button>
       <button id="btn-erneut">🤖 KI erneut</button>
-      <button id="btn-rechts" class="swipe rechts">Richtig ➡</button>
+      <button id="btn-rechts" class="swipe rechts">✔ Richtig</button>
     </div>
   </main>
   <script src="/static/app.js"></script>
