@@ -31,7 +31,13 @@
       <label>Ollama-URL
         <input id="ollama_url" type="text" placeholder="http://localhost:11434">
       </label>
-      <label>KI-Modell
+      <label>OCR-Engine
+        <select id="ocr_engine" style="width:100%;padding:10px;margin-top:4px;border-radius:8px;border:1px solid #444;background:#1e222b;color:#eee">
+          <option value="tesseract">Tesseract (läuft im Container, kein Ollama nötig)</option>
+          <option value="ollama">Ollama Vision-Modell (extern)</option>
+        </select>
+      </label>
+      <label>KI-Modell (nur bei Ollama-Engine)
         <input id="model" type="text" placeholder="qwen2.5vl">
       </label>
       <label>Watcher-Intervall (Sekunden)

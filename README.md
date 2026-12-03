@@ -41,7 +41,33 @@ Notenmanager/<Fach>/<Jahr>/NN_Datum_Typ_Titel.ext  +  index.csv
 - Ollama mit Vision-Modell, z. B. `ollama pull qwen2.5vl` (Modellname in `config.py` anpassbar)
 - optional: Immich-Server (Auto-Pull der Fotos), Android-App siehe unten
 
-## Quickstart
+## Docker (empfohlene Installation)
+
+Alles in einem Container — kein Python nötig:
+
+```bash
+git clone https://github.com/fabian9876/Notenmanager.git
+cd Notenmanager
+docker compose up -d --build
+```
+
+- Web-App: `http://localhost:5000` (Handy: `http://<PC-IP>:5000`)
+- Daten liegen im Ordner `./data/` (bleiben beim Container-Neubau erhalten)
+- **OCR läuft komplett im Container**: Tesseract (deutsch) ist fest installiert
+  (`NM_OCR_ENGINE: tesseract`) — Ollama auf dem PC ist dafür **nicht nötig**
+- Ollama wird nur noch optional als Vision-Engine gebraucht (Einstellungen → OCR-Engine
+  auf „Ollama" stellen, `NM_OLLAMA_URL` in `docker-compose.yml` anpassen, z. B. `http://192.168.1.20:11434`)
+- PDFs (z. B. Zeugnisse) werden über `pdftoppm` in Bilder umgewandelt und dann per OCR gelesen
+- Immich-Zugang und Modell in `docker-compose.yml` eintragen oder später in der **Einstellungsseite** (`⚙` oben rechts)
+
+## Einstellungen
+
+In der Web-App oben rechts auf **⚙** — Ollama-URL, Modell, Watcher-Intervall,
+Immich-URL und API-Key (wird maskiert angezeigt, bleibt bei leerem Feld unverändert).
+„Verbindungen testen" prüft Ollama/Immich. Gespeichert wird in `settings.json`
+(bzw. `./data/settings.json` im Docker-Betrieb, per `.gitignore` nicht versioniert).
+
+## Quickstart (ohne Docker)
 
 ```bash
 pip install -r requirements.txt

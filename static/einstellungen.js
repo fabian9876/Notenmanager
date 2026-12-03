@@ -4,6 +4,7 @@ async function laden() {
   const s = await (await fetch("/api/einstellungen")).json();
   $("ollama_url").value = s.ollama_url || "";
   $("model").value = s.model || "";
+  $("ocr_engine").value = s.ocr_engine || "ollama";
   $("intervall").value = s.intervall || 10;
   $("immich_url").value = s.immich_url || "";
   $("immich_api_key").value = s.immich_api_key || "";
@@ -17,6 +18,7 @@ $("form").onsubmit = async (e) => {
     body: JSON.stringify({
       ollama_url: $("ollama_url").value.trim(),
       model: $("model").value.trim(),
+      ocr_engine: $("ocr_engine").value,
       intervall: parseInt($("intervall").value, 10) || 10,
       immich_url: $("immich_url").value.trim(),
       immich_api_key: $("immich_api_key").value,

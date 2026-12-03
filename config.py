@@ -14,6 +14,8 @@ MODEL = "qwen2.5vl"
 
 IMMICH_URL = ""
 IMMICH_API_KEY = ""
+
+OCR_ENGINE = "ollama"
 IMMICH_STATE = DATA_ROOT / "immich_state.json"
 
 ERLAUBTE_ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"}

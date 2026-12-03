@@ -11,6 +11,7 @@ DEFAULTS = {
     "model": config.MODEL,
     "immich_url": config.IMMICH_URL,
     "immich_api_key": config.IMMICH_API_KEY,
+    "ocr_engine": config.OCR_ENGINE,
     "intervall": 10,
 }
 
@@ -19,6 +20,7 @@ ENV_MAP = {
     "model": "NM_MODEL",
     "immich_url": "NM_IMMICH_URL",
     "immich_api_key": "NM_IMMICH_API_KEY",
+    "ocr_engine": "NM_OCR_ENGINE",
     "intervall": "NM_INTERVALL",
 }
 

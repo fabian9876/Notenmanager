@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 
 import config
-from notenmanager import immich_client, ollama_client, settings_store, sorter
+from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter
 
 
 def _neue_id() -> str:
@@ -27,13 +27,25 @@ def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
         verbleibend = [p.name for p in sorted(eingang.iterdir()) if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]
         return {"ollama_erreichbar": False, "verarbeitet": 0, "wartend": verbleibend, "fehler": [], "immich": immich}
 
+    engine = s.get("ocr_engine", "ollama")
+    if engine == "tesseract" and not ocr_engine.ist_verfuegbar():
+        return {"ollama_erreichbar": ollama_client.ist_erreichbar(ollama_url),
+                "verarbeitet": 0, "wartend": [p.name for p in sorted(eingang.iterdir())
+                                             if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN],
+                "fehler": [{"datei": "-", "fehler": "tesseract nicht installiert"}], "immich": immich}
+
     verarbeitet, fehler, wartend = 0, [], []
     for datei in sorted(eingang.iterdir()):
         if datei.suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
             continue
         try:
-            roh = ollama_client.bild_auswerten(datei, ollama_url, model)
-            eintrag = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
+            if engine == "tesseract":
+                eintrag = ocr_engine.extrahiere_eintrag(ocr_engine.datei_text(datei), config.TYPEN)
+            elif datei.suffix.lower() == ".pdf":
+                raise RuntimeError("PDF wird nur mit OCR-Engine 'tesseract' unterstützt")
+            else:
+                roh = ollama_client.bild_auswerten(datei, ollama_url, model)
+                eintrag = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
             eintrag["id"] = _neue_id()
             eintrag["datei"] = f"{eintrag['id']}{datei.suffix.lower()}"
             (pruefung / f"{eintrag['id']}.json").write_text(
