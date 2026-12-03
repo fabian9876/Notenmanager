@@ -5,7 +5,7 @@ from pathlib import Path
 import config
 from flask import Flask, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
-from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, watcher
+from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, stats, watcher
 
 
 def _lade_pruefungen(pruefung: Path):
@@ -133,6 +133,14 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         meta_pfad.write_text(json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
         return jsonify({"ok": True, "eintrag": eintrag})
 
+    @app.get("/uebersicht")
+    def uebersicht_page():
+        return render_template("uebersicht.html")
+
+    @app.get("/api/uebersicht")
+    def uebersicht_api():
+        return jsonify(stats.uebersicht(index_csv))
+
     @app.get("/einstellungen")
     def einstellungen_page():
         return render_template("einstellungen.html")
@@ -159,9 +167,10 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 
 
 def main() -> None:
+    from waitress import serve
     app = create_app()
-    print("Swipe-App laeuft auf http://localhost:5000 (im Browser am PC oder Handy im selben WLAN oeffnen)")
-    app.run(host="0.0.0.0", port=5000)
+    print("Notenmanager laeuft auf http://localhost:5000 (Handy: http://<PC-IP>:5000)")
+    serve(app, host="0.0.0.0", port=5000)
 
 
 if __name__ == "__main__":

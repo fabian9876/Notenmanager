@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notenmanager – Übersicht</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Notenmanager</h1>
+    <nav class="topnav">
+      <a href="/">Prüfen</a>
+      <a href="/uebersicht" class="active">Übersicht</a>
+      <a href="/einstellungen" title="Einstellungen">⚙</a>
+    </nav>
+  </header>
+  <main>
+    <div id="fachChips" class="chips"></div>
+    <div class="tabelle">
+      <table>
+        <thead>
+          <tr><th>Datum</th><th>Fach</th><th>Typ</th><th>Titel</th><th>Noten</th></tr>
+        </thead>
+        <tbody id="tabelleBody"></tbody>
+      </table>
+      <div id="leerUe" hidden>Noch keine einsortierten Arbeiten.</div>
+    </div>
+  </main>
+  <script src="/static/uebersicht.js"></script>
+</body>
+</html>
