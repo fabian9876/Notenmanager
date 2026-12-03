@@ -1,4 +1,6 @@
 import csv
+import json
+import re
 from pathlib import Path
 
 NOTEN_WERT = {
@@ -40,3 +42,32 @@ def uebersicht(index_csv) -> dict:
         noten = d.pop("noten")
         d["durchschnitt"] = round(sum(noten) / len(noten), 2) if noten else None
     return {"eintraege": eintraege, "faecher": faecher}
+
+
+def _datei_sicher(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9äöüÄÖÜß_.-]+", "_", name).strip("_") or "unbekannt"
+
+
+def exportiere(export_dir, index_csv) -> Path:
+    u = uebersicht(index_csv)
+    d = Path(export_dir)
+    (d / "faecher").mkdir(parents=True, exist_ok=True)
+    gesamt_noten = []
+    for e in u["eintraege"]:
+        gesamt_noten.extend(noten_zahl(e.get("noten", "")))
+    sensoren = {
+        "gesamt": {
+            "anzahl": len(u["eintraege"]),
+            "durchschnitt": round(sum(gesamt_noten) / len(gesamt_noten), 2) if gesamt_noten else None,
+        },
+        "faecher": {
+            fach: {"anzahl": info["anzahl"], "durchschnitt": info["durchschnitt"]}
+            for fach, info in sorted(u["faecher"].items())
+        },
+    }
+    (d / "sensoren.json").write_text(json.dumps(sensoren, ensure_ascii=False, indent=2), encoding="utf-8")
+    (d / "alle.json").write_text(json.dumps(u["eintraege"], ensure_ascii=False, indent=2), encoding="utf-8")
+    for fach, info in u["faecher"].items():
+        (d / "faecher" / f"{_datei_sicher(fach)}.json").write_text(
+            json.dumps({"fach": fach, **info}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return d

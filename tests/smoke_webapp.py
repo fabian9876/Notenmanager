@@ -57,4 +57,14 @@ assert r.status_code == 200, "Index-Seite muss auch mit getrenntem DATA_ROOT lau
 r = client.get("/einstellungen")
 assert r.status_code == 200
 
+r = client.post("/api/eintragen", json={"fach": "Mathe", "datum": "2025-06-01", "typ": "Notiz",
+                                        "titel": "Mündliche Note", "noten": "2"})
+assert r.get_json()["ok"], r.get_json()
+assert list((tmp / "Notenmanager" / "Mathe" / "2025").glob("*_Notiz_*.txt"))
+sensoren = json.loads((tmp / "export" / "sensoren.json").read_text(encoding="utf-8"))
+assert sensoren["faecher"]["Mathe"]["durchschnitt"] == 2.0
+assert (tmp / "export" / "faecher" / "Mathe.json").exists()
+assert client.get("/export/sensoren.json").status_code == 200
+assert client.get("/api/uebersicht").get_json()["faecher"]["Mathe"]["anzahl"] == 2
+
 print("SMOKE OK")

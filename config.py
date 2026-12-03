@@ -20,4 +20,4 @@ IMMICH_STATE = DATA_ROOT / "immich_state.json"
 
 ERLAUBTE_ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"}
 
-TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Sonstiges"]
+TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"]

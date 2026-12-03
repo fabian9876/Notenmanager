@@ -1,4 +1,5 @@
 import json
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -79,6 +80,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         bild = pruefung / eintrag["datei"]
         ziel = sorter.in_ablage(ablage, index_csv, eintrag, bild, status=status)
         meta_pfad.unlink()
+        stats.exportiere(data_root / "export", index_csv)
         return ziel
 
     @app.post("/api/upload")
@@ -132,6 +134,26 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         eintrag.update(neu)
         meta_pfad.write_text(json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
         return jsonify({"ok": True, "eintrag": eintrag})
+
+    @app.post("/api/eintragen")
+    def eintragen():
+        daten = request.get_json(silent=True) or {}
+        noten = daten.get("noten")
+        if isinstance(noten, str):
+            noten = [n.strip() for n in noten.split(",") if n.strip()]
+        eintrag = ollama_client.normalisiere_eintrag({**daten, "noten": noten}, config.TYPEN)
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False,
+                                         dir=data_root, encoding="utf-8") as tf:
+            tf.write(f"{eintrag['titel']}\nFach: {eintrag['fach']}\nDatum: {eintrag['datum'] or 'unbekannt'}\n"
+                     f"Typ: {eintrag['typ']}\nNoten: {', '.join(eintrag['noten']) or '-'}\n(manuell eingetragen)\n")
+            tmp = Path(tf.name)
+        ziel = sorter.in_ablage(ablage, index_csv, eintrag, tmp, status="manuell")
+        stats.exportiere(data_root / "export", index_csv)
+        return jsonify({"ok": True, "ziel": str(ziel), "eintrag": eintrag})
+
+    @app.get("/export/<path:pfad>")
+    def export_dateien(pfad):
+        return send_from_directory(data_root / "export", pfad)
 
     @app.get("/uebersicht")
     def uebersicht_page():
