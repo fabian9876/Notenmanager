@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="lädt …"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+
+            <EditText
+                android:id="@+id/server"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Server-IP, z.B. http://192.168.1.20:5000"
+                android:inputType="textUri"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnServer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Speichern" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/karte"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/bild"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
+
+                <TextView android:id="@+id/fach" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="8dp" />
+                <TextView android:id="@+id/datum" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/typ" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/titel" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/noten" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+                <LinearLayout
+                    android:id="@+id/korrektur"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    android:paddingTop="8dp">
+
+                    <EditText android:id="@+id/kFach" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Fach" />
+                    <EditText android:id="@+id/kDatum" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Datum (YYYY-MM-DD)" />
+                    <EditText android:id="@+id/kTyp" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Typ" />
+                    <EditText android:id="@+id/kTitel" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Titel" />
+
+                    <Button
+                        android:id="@+id/btnKorrigiert"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Korrigiert einsortieren" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/leer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="40dp"
+            android:text="Alles erledigt."
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="12dp">
+
+            <Button
+                android:id="@+id/btnLinks"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Falsch" />
+
+            <Button
+                android:id="@+id/btnErneut"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="KI erneut" />
+
+            <Button
+                android:id="@+id/btnRechts"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Richtig" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

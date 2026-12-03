@@ -43,4 +43,13 @@ assert list((tmp / "Notenmanager" / "Englisch" / "2025").glob("01_2025-05-02_*.j
 r = client.post("/api/erneut", json={"id": "gibtsnicht"})
 assert r.status_code == 404
 
+from io import BytesIO
+r = client.post("/api/upload", data={"foto": (BytesIO(b"neues-foto"), "Schule.jpg")},
+                content_type="multipart/form-data")
+assert r.get_json()["ok"], r.get_json()
+assert list((tmp / "eingang").glob("*_Schule.jpg")), "Upload nicht in eingang/"
+r = client.post("/api/upload", data={"foto": (BytesIO(b"x"), "virus.exe")},
+                content_type="multipart/form-data")
+assert r.status_code == 415
+
 print("SMOKE OK")

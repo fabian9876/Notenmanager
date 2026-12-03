@@ -1,8 +1,10 @@
 import json
+import uuid
 from pathlib import Path
 
 import config
 from flask import Flask, jsonify, render_template, request, send_from_directory
+from werkzeug.utils import secure_filename
 from notenmanager import ollama_client, sorter, watcher
 
 
@@ -68,6 +70,18 @@ def create_app(root: Path = config.PROJECT_ROOT) -> Flask:
         ziel = sorter.in_ablage(ablage, index_csv, eintrag, bild, status=status)
         meta_pfad.unlink()
         return ziel
+
+    @app.post("/api/upload")
+    def upload():
+        if "foto" not in request.files:
+            return jsonify({"ok": False, "fehler": "keine Datei im Feld 'foto'"}), 400
+        datei = request.files["foto"]
+        name = secure_filename(datei.filename or "foto.jpg")
+        if Path(name).suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
+            return jsonify({"ok": False, "fehler": "Dateityp nicht erlaubt"}), 415
+        ziel = eingang / f"{uuid.uuid4().hex[:8]}_{name}"
+        datei.save(ziel)
+        return jsonify({"ok": True, "datei": ziel.name, "warteschlange": str(eingang)})
 
     @app.post("/api/bestaetigen")
     def bestaetigen():
