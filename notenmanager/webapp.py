@@ -40,14 +40,20 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     def status():
         s = settings_store.load()
         engine = s.get("ocr_engine", "ollama")
-        return jsonify({
+        out = {
             "engine": engine,
             "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),
             "offen": len(_lade_pruefungen(pruefung)),
             "wartend_im_eingang": len([p for p in eingang.iterdir()
                                        if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]) if eingang.exists() else 0,
-        })
+        }
+        try:
+            ws = json.loads((pruefung.parent / "watcher_status.json").read_text(encoding="utf-8"))
+            out["watcher_fehler"] = ws.get("fehler", [])[-3:]
+        except (OSError, json.JSONDecodeError):
+            out["watcher_fehler"] = []
+        return jsonify(out)
 
     @app.get("/api/naechster")
     def naechster():

@@ -8,6 +8,11 @@ async function statusLaden() {
     ? (s.ocr_bereit ? "🟢 OCR (Tesseract) bereit" : "🔴 Tesseract fehlt")
     : (s.ollama_erreichbar ? "🟢 Ollama läuft" : "🔴 Ollama aus");
   $("status").textContent = `${engine} · offen: ${s.offen} · wartend: ${s.wartend_im_eingang}`;
+  const f = (s.watcher_fehler || [])[0];
+  if (f) {
+    $("uploadStatus").textContent = `⚠ ${f.datei}: ${f.fehler}`;
+    $("uploadStatus").style.color = "#ffb4ab";
+  }
 }
 
 async function naechstenLaden() {

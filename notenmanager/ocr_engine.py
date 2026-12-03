@@ -48,9 +48,18 @@ def pdf_text(pdf_pfad, sprache: str = "deu") -> str:
 
 
 def datei_text(pfad, sprache: str = "deu") -> str:
-    if Path(pfad).suffix.lower() == ".pdf":
-        return pdf_text(pfad, sprache)
-    return bild_text(pfad, sprache)
+    p = Path(pfad)
+    if p.suffix.lower() == ".pdf":
+        return pdf_text(p, sprache)
+    if p.suffix.lower() in (".heic", ".heif"):
+        import pillow_heif
+        from PIL import Image
+        pillow_heif.register_heif_opener()
+        with tempfile.TemporaryDirectory() as td:
+            jpg = Path(td) / "bild.jpg"
+            Image.open(p).convert("RGB").save(jpg, quality=90)
+            return bild_text(jpg, sprache)
+    return bild_text(p, sprache)
 
 
 def extrahiere_eintrag(text: str, erlaubte_typen, faecher=None) -> dict:

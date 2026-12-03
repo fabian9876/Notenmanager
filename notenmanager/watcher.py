@@ -20,8 +20,11 @@ def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
     eingang.mkdir(parents=True, exist_ok=True)
     pruefung.mkdir(parents=True, exist_ok=True)
 
-    immich = immich_client.sync(s["immich_url"], s["immich_api_key"],
-                                root / "immich_state.json", eingang, config.ERLAUBTE_ENDUNGEN)
+    try:
+        immich = immich_client.sync(s["immich_url"], s["immich_api_key"],
+                                    root / "immich_state.json", eingang, config.ERLAUBTE_ENDUNGEN)
+    except Exception as e:
+        immich = {"aktiv": False, "neu": 0, "fehler": f"Immich-Sync fehlgeschlagen: {e}"}
 
     engine = s.get("ocr_engine", "ollama")
     ollama_ok = ollama_client.ist_erreichbar(ollama_url)
@@ -68,11 +71,14 @@ def watch(interval: float | None = None, root: Path = config.DATA_ROOT) -> None:
     print(f"Watcher laeuft. Fotos in '{root / 'eingang'}' ablegen. Strg+C zum Beenden.")
     while True:
         iv = interval if interval is not None else settings_store.load().get("intervall", 10)
-        ergebnis = verarbeite_eingang(root)
-        if ergebnis["ollama_erreichbar"]:
-            print(f"verarbeitet={ergebnis['verarbeitet']} fehler={len(ergebnis['fehler'])} wartend={len(ergebnis['wartend'])}")
-        else:
-            print(f"Ollama nicht erreichbar - {len(ergebnis['wartend'])} Foto(s) warten in der Eingangsbox.")
+        try:
+            ergebnis = verarbeite_eingang(root)
+            (root / "watcher_status.json").write_text(
+                json.dumps(ergebnis, ensure_ascii=False), encoding="utf-8")
+            print(f"engine={ergebnis.get('engine')} verarbeitet={ergebnis['verarbeitet']} "
+                  f"fehler={len(ergebnis['fehler'])} wartend={len(ergebnis['wartend'])}")
+        except Exception as e:
+            print(f"Watcher-Fehler (laeuft weiter): {e}")
         time.sleep(iv)
 
 
