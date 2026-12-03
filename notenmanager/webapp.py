@@ -22,12 +22,12 @@ def _lade_pruefungen(pruefung: Path):
     return items
 
 
-def create_app(root: Path = config.DATA_ROOT) -> Flask:
-    app = Flask(__name__, template_folder=str(root / "templates"),
-                static_folder=str(root / "static"))
-    pruefung = root / "zur_pruefung"
-    eingang = root / "eingang"
-    ablage = root / "Notenmanager"
+def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
+    app = Flask(__name__, template_folder=str(config.PROJECT_ROOT / "templates"),
+                static_folder=str(config.PROJECT_ROOT / "static"))
+    pruefung = data_root / "zur_pruefung"
+    eingang = data_root / "eingang"
+    ablage = data_root / "Notenmanager"
     index_csv = ablage / "index.csv"
     for d in (pruefung, eingang, ablage):
         d.mkdir(parents=True, exist_ok=True)

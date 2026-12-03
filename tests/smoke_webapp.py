@@ -15,7 +15,7 @@ pruefung.mkdir(parents=True)
     "id": "abc123", "datei": "abc123.jpg", "fach": "Mathe", "datum": "2025-03-10",
     "typ": "Klassenarbeit", "titel": "KA Terme", "noten": ["2"]}), encoding="utf-8")
 
-app = create_app(root=tmp)
+app = create_app(data_root=tmp)
 client = app.test_client()
 
 s = client.get("/api/status").get_json()
@@ -51,5 +51,10 @@ assert list((tmp / "eingang").glob("*_Schule.jpg")), "Upload nicht in eingang/"
 r = client.post("/api/upload", data={"foto": (BytesIO(b"x"), "virus.exe")},
                 content_type="multipart/form-data")
 assert r.status_code == 415
+
+r = client.get("/")
+assert r.status_code == 200, "Index-Seite muss auch mit getrenntem DATA_ROOT laufen (Docker-Layout)"
+r = client.get("/einstellungen")
+assert r.status_code == 200
 
 print("SMOKE OK")
