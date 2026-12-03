@@ -5,7 +5,7 @@ from pathlib import Path
 import config
 from flask import Flask, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
-from notenmanager import ollama_client, sorter, watcher
+from notenmanager import immich_client, ollama_client, settings_store, sorter, watcher
 
 
 def _lade_pruefungen(pruefung: Path):
@@ -22,7 +22,7 @@ def _lade_pruefungen(pruefung: Path):
     return items
 
 
-def create_app(root: Path = config.PROJECT_ROOT) -> Flask:
+def create_app(root: Path = config.DATA_ROOT) -> Flask:
     app = Flask(__name__, template_folder=str(root / "templates"),
                 static_folder=str(root / "static"))
     pruefung = root / "zur_pruefung"
@@ -38,8 +38,9 @@ def create_app(root: Path = config.PROJECT_ROOT) -> Flask:
 
     @app.get("/api/status")
     def status():
+        s = settings_store.load()
         return jsonify({
-            "ollama_erreichbar": ollama_client.ist_erreichbar(config.OLLAMA_URL),
+            "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),
             "offen": len(_lade_pruefungen(pruefung)),
             "wartend_im_eingang": len([p for p in eingang.iterdir()
                                        if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]) if eingang.exists() else 0,
@@ -109,13 +110,36 @@ def create_app(root: Path = config.PROJECT_ROOT) -> Flask:
         eintrag, meta_pfad = _eintrag_finden(eid)
         if eintrag is None:
             return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
-        if not ollama_client.ist_erreichbar(config.OLLAMA_URL):
+        s = settings_store.load()
+        if not ollama_client.ist_erreichbar(s["ollama_url"]):
             return jsonify({"ok": False, "fehler": "Ollama ist gerade nicht erreichbar"}), 503
-        roh = ollama_client.bild_auswerten(pruefung / eintrag["datei"], config.OLLAMA_URL, config.MODEL)
+        roh = ollama_client.bild_auswerten(pruefung / eintrag["datei"], s["ollama_url"], s["model"])
         neu = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
         eintrag.update(neu)
         meta_pfad.write_text(json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
         return jsonify({"ok": True, "eintrag": eintrag})
+
+    @app.get("/einstellungen")
+    def einstellungen_page():
+        return render_template("einstellungen.html")
+
+    @app.get("/api/einstellungen")
+    def einstellungen_get():
+        return jsonify(settings_store.masked())
+
+    @app.post("/api/einstellungen")
+    def einstellungen_post():
+        daten = request.get_json(silent=True) or {}
+        settings_store.save(daten)
+        return jsonify({"ok": True, "aktuell": settings_store.masked()})
+
+    @app.get("/api/einstellungen/test")
+    def einstellungen_test():
+        s = settings_store.load()
+        return jsonify({
+            "ollama": ollama_client.ist_erreichbar(s["ollama_url"]),
+            "immich_konfiguriert": immich_client.ist_konfiguriert(s["immich_url"], s["immich_api_key"]),
+        })
 
     return app
 

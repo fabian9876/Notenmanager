@@ -1,0 +1,17 @@
+services:
+  notenmanager:
+    build: .
+    container_name: notenmanager
+    ports:
+      - "5000:5000"
+    environment:
+      NM_OLLAMA_URL: http://host.docker.internal:11434
+      NM_MODEL: qwen2.5vl
+      NM_IMMICH_URL: ""
+      NM_IMMICH_API_KEY: ""
+      NM_INTERVALL: "10"
+    volumes:
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

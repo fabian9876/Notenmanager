@@ -1,0 +1,12 @@
+.git
+__pycache__
+*.pyc
+eingang/
+zur_pruefung/
+Notenmanager/
+data/
+immich_state.json
+settings.json
+android-app/
+docs/
+tests/

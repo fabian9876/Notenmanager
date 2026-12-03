@@ -5,22 +5,22 @@ import uuid
 from pathlib import Path
 
 import config
-from notenmanager import immich_client, ollama_client, sorter
+from notenmanager import immich_client, ollama_client, settings_store, sorter
 
 
 def _neue_id() -> str:
     return uuid.uuid4().hex[:12]
 
 
-def verarbeite_eingang(root: Path = config.PROJECT_ROOT,
-                        ollama_url: str = config.OLLAMA_URL,
-                        model: str = config.MODEL) -> dict:
+def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
+    s = settings_store.load()
+    ollama_url, model = s["ollama_url"], s["model"]
     eingang = root / "eingang"
     pruefung = root / "zur_pruefung"
     eingang.mkdir(parents=True, exist_ok=True)
     pruefung.mkdir(parents=True, exist_ok=True)
 
-    immich = immich_client.sync(config.IMMICH_URL, config.IMMICH_API_KEY,
+    immich = immich_client.sync(s["immich_url"], s["immich_api_key"],
                                 root / "immich_state.json", eingang, config.ERLAUBTE_ENDUNGEN)
 
     if not ollama_client.ist_erreichbar(ollama_url):
@@ -46,21 +46,22 @@ def verarbeite_eingang(root: Path = config.PROJECT_ROOT,
     return {"ollama_erreichbar": True, "verarbeitet": verarbeitet, "wartend": wartend, "fehler": fehler, "immich": immich}
 
 
-def watch(interval: float = 10.0, root: Path = config.PROJECT_ROOT) -> None:
-    print(f"Watcher laeuft (Intervall {interval}s). Fotos in '{root / 'eingang'}' ablegen. Strg+C zum Beenden.")
+def watch(interval: float | None = None, root: Path = config.DATA_ROOT) -> None:
+    print(f"Watcher laeuft. Fotos in '{root / 'eingang'}' ablegen. Strg+C zum Beenden.")
     while True:
+        iv = interval if interval is not None else settings_store.load().get("intervall", 10)
         ergebnis = verarbeite_eingang(root)
         if ergebnis["ollama_erreichbar"]:
             print(f"verarbeitet={ergebnis['verarbeitet']} fehler={len(ergebnis['fehler'])} wartend={len(ergebnis['wartend'])}")
         else:
             print(f"Ollama nicht erreichbar - {len(ergebnis['wartend'])} Foto(s) warten in der Eingangsbox.")
-        time.sleep(interval)
+        time.sleep(iv)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Notenmanager Watcher")
     parser.add_argument("--einmal", action="store_true", help="Eingangsordner einmalig verarbeiten")
-    parser.add_argument("--intervall", type=float, default=10.0, help="Polling-Intervall in Sekunden")
+    parser.add_argument("--intervall", type=float, default=None, help="Polling-Intervall in Sekunden (Standard: aus Einstellungen)")
     args = parser.parse_args()
     if args.einmal:
         print(json.dumps(verarbeite_eingang(), ensure_ascii=False, indent=2))
