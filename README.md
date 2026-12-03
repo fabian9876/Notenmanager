@@ -57,16 +57,20 @@ Notenmanager/<Fach>/<Jahr>/NN_Datum_Typ_Titel.ext  +  index.csv
 ```bash
 git clone https://github.com/fabian9876/Notenmanager.git
 cd Notenmanager
-docker compose up -d --build
+docker compose up -d --build   # liest automatisch compose.yaml
 ```
 
 - Web-App: `http://localhost:5000` (Handy im selben WLAN: `http://<PC-IP>:5000`)
 - Daten liegen persistent in `./data/` (Volume)
 - OCR läuft ohne weitere Dienste im Container (`NM_OCR_ENGINE: tesseract`)
-- Ollama nur optional: ⚙ Einstellungen → OCR-Engine „Ollama" + `NM_OLLAMA_URL` in `docker-compose.yml`
-- Immich: ⚙ Einstellungen oder `NM_IMMICH_URL` / `NM_IMMICH_API_KEY` in `docker-compose.yml`
+- Ollama nur optional: ⚙ Einstellungen → OCR-Engine „Ollama" + `NM_OLLAMA_URL` in `compose.yaml`
+- Immich: ⚙ Einstellungen oder `NM_IMMICH_URL` / `NM_IMMICH_API_KEY` in `compose.yaml`
 
-**Container prüfen:** `docker ps` (Status „healthy") · `docker logs notenmanager`
+**Container-Details:** Multi-Stage-Build (schlankes Image), Non-Root-User (`UID`/`GID` in
+`compose.yaml` anpassbar), gepinnte Dependencies, Healthcheck, Log-Rotation (10 MB),
+ sauberes Herunterfahren per Signal-Handling.
+
+**Container prüfen:** `docker ps` (Status „healthy") · `docker logs notenmanager` · `docker compose ps`
 
 ## Installation ohne Docker
 
@@ -108,7 +112,7 @@ python tests/smoke_webapp.py           # API-Smoke inkl. Upload
 | 500er im Browser | gleicher Fix — Templates liegen jetzt im App-Ordner, nicht in `/data` |
 | „wartend: 1“ bleibt hängen | rote ⚠-Meldung in der Web-App bzw. `docker logs notenmanager` zeigt den Grund |
 | „Tesseract fehlt" | Image neu bauen: `docker compose up -d --build` |
-| Ollama-/Immich-Fehler | ⚙ → „Verbindungen testen"; URLs in `docker-compose.yml` bzw. Einstellungen prüfen |
+| Ollama-/Immich-Fehler | ⚙ → „Verbindungen testen"; URLs in `compose.yaml` bzw. Einstellungen prüfen |
 
 ## Datenschutz
 

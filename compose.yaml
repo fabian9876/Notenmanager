@@ -1,7 +1,10 @@
+name: notenmanager
+
 services:
   notenmanager:
     build: .
     container_name: notenmanager
+    user: "${UID:-1000}:${GID:-1000}"
     ports:
       - "5000:5000"
     environment:
@@ -15,4 +18,15 @@ services:
       - ./data:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/status', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
