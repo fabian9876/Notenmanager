@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from notenmanager import ollama_client, sorter
+from notenmanager import immich_client, ollama_client, sorter
 
 
 class TestSorter(unittest.TestCase):
@@ -75,6 +75,31 @@ class TestNormalisierung(unittest.TestCase):
         self.assertEqual(e["datum"], "")
         self.assertEqual(e["typ"], "Sonstiges")
         self.assertEqual(e["noten"], [])
+
+
+class TestImmich(unittest.TestCase):
+    def test_neue_assets_sortiert_und_parst(self):
+        roh = [
+            {"id": "b", "originalFileName": "b.jpg", "fileCreatedAt": "2025-05-02T10:00:00Z"},
+            {"id": "a", "originalFileName": "a.jpg", "localDateTime": "2025-05-01T09:00:00Z"},
+        ]
+        urls = []
+        alt = immich_client._get
+        def fake_get(url, key, timeout=60.0):
+            urls.append(url)
+            return json.dumps(roh).encode()
+        immich_client._get = fake_get
+        try:
+            assets = immich_client.neue_assets("http://immich:2283", "key", seit="2025-05-01T00:00:00Z")
+        finally:
+            immich_client._get = alt
+        self.assertEqual([a["id"] for a in assets], ["a", "b"])
+        self.assertIn("takenAfter=2025-05-01", urls[0])
+
+    def test_sync_ohne_konfiguration_inaktiv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = immich_client.sync("", "", Path(tmp) / "state.json", Path(tmp) / "eingang", {".jpg"})
+        self.assertEqual(r, {"aktiv": False, "neu": 0})
 
 
 if __name__ == "__main__":

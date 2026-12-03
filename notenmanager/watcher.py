@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 
 import config
-from notenmanager import ollama_client, sorter
+from notenmanager import immich_client, ollama_client, sorter
 
 
 def _neue_id() -> str:
@@ -20,9 +20,12 @@ def verarbeite_eingang(root: Path = config.PROJECT_ROOT,
     eingang.mkdir(parents=True, exist_ok=True)
     pruefung.mkdir(parents=True, exist_ok=True)
 
+    immich = immich_client.sync(config.IMMICH_URL, config.IMMICH_API_KEY,
+                                root / "immich_state.json", eingang, config.ERLAUBTE_ENDUNGEN)
+
     if not ollama_client.ist_erreichbar(ollama_url):
         verbleibend = [p.name for p in sorted(eingang.iterdir()) if p.suffix.lower() in config.ERLAUBTE_ENDUNGEN]
-        return {"ollama_erreichbar": False, "verarbeitet": 0, "wartend": verbleibend, "fehler": []}
+        return {"ollama_erreichbar": False, "verarbeitet": 0, "wartend": verbleibend, "fehler": [], "immich": immich}
 
     verarbeitet, fehler, wartend = 0, [], []
     for datei in sorted(eingang.iterdir()):
@@ -40,7 +43,7 @@ def verarbeite_eingang(root: Path = config.PROJECT_ROOT,
         except Exception as e:
             fehler.append({"datei": datei.name, "fehler": str(e)})
             wartend.append(datei.name)
-    return {"ollama_erreichbar": True, "verarbeitet": verarbeitet, "wartend": wartend, "fehler": fehler}
+    return {"ollama_erreichbar": True, "verarbeitet": verarbeitet, "wartend": wartend, "fehler": fehler, "immich": immich}
 
 
 def watch(interval: float = 10.0, root: Path = config.PROJECT_ROOT) -> None:

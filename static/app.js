@@ -102,6 +102,22 @@ const typSelect = $("k-typ");
   typSelect.appendChild(o);
 });
 
+$("uploadInput").addEventListener("change", async (e) => {
+  const files = e.target.files;
+  if (!files.length) return;
+  $("uploadStatus").textContent = `${files.length} Foto(s) werden hochgeladen …`;
+  let ok = 0;
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append("foto", f);
+    const r = await fetch("/api/upload", { method: "POST", body: fd });
+    if (r.ok) ok++;
+  }
+  $("uploadStatus").textContent = `${ok}/${files.length} hochgeladen (wartet auf Ollama)`;
+  e.target.value = "";
+  statusLaden();
+});
+
 naechstenLaden();
 statusLaden();
 setInterval(statusLaden, 10000);

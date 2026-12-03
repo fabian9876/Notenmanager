@@ -39,6 +39,31 @@ Notenmanager/     ← finale Ablage: <Fach>/<Jahr>/NN_Datum_Typ_Titel.ext + inde
    Links swipen = Fach/Datum/Typ/Titel korrigieren und dann einsortieren.
    "KI erneut" wertet das Foto noch einmal aus (braucht laufendes Ollama).
 
+## Fotos einspeisen
+
+Drei Wege, Fotos in die Warteschlange (`eingang/`) zu bekommen:
+
+1. **Web-App:** oben „Fotos hochladen" — mehrere Bilder/PDFs auf einmal (POST `/api/upload`)
+2. **Android-App:** Auto-Sync aus der Galerie (siehe unten)
+3. **Immich:** in `config.py` `IMMICH_URL` (z. B. `http://192.168.1.20:2283`) und
+   `IMMICH_API_KEY` eintragen (Immich → Einstellungen → API-Schlüssel). Der Watcher
+   zieht dann bei jedem Lauf neue Bilder automatisch von Immich in `eingang/`
+   (Fortschritt wird in `immich_state.json` gespeichert).
+
+## Android-App (`android-app/`)
+
+Die App holt neue Fotos automatisch aus der Galerie (Kamera) und lädt sie im WLAN
+auf den PC hoch (`POST /api/upload` → landet in `eingang/`). Prüfung per Swipe direkt
+in der App: rechts = richtig, links = korrigieren.
+
+- **Server-IP** in der App eintragen (PC im selben WLAN, z. B. `http://192.168.1.20:5000`)
+- Auto-Sync: WorkManager alle 15 Min., nur im WLAN; erster Lauf sichert Fotos der letzten 24 h
+- Build: Android Studio öffnen → `android-app/` als Projekt → Run (APK/Sideload)
+
+Hinweise: `usesCleartextTraffic` ist an, weil die Verbindung lokal per HTTP läuft.
+Hintergrund-Sync hängt von den Android-Energiespar-Einstellungen ab (App ggf. von
+ der Optimierung ausnehmen).
+
 ## Tests
 
 ```bash
