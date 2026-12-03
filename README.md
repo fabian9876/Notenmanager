@@ -1,77 +1,103 @@
 # Notenmanager
 
-Fotos von Noten, Zeugnissen und Arbeiten automatisch per KI (Ollama, lokal) erkennen,
+Fotos von Noten, Zeugnissen und Arbeiten automatisch per lokaler KI (Ollama) erkennen,
 nummeriert nach Fach/Jahr/Datum in Ordner einsortieren — und per Swipe-App (Tinder-Stil)
-kontrollieren: rechts = richtig, links = korrigieren.
+kontrollieren: **rechts = richtig, links = korrigieren**.
 
-## Aufbau
+Alles läuft lokal auf deinem PC. Keine Cloud, keine externen Dienste.
+
+## Screenshots
+
+**Web-App – Karte prüfen (Desktop):**
+
+![Web-App Desktop](docs/screenshots/webapp-desktop.png)
+
+**Korrektur-Panel (links swipen):**
+
+![Korrektur](docs/screenshots/webapp-korrektur.png)
+
+**Mobile Ansicht (Handy im selben WLAN):**
+
+![Web-App mobil](docs/screenshots/webapp-mobile.png)
+
+## Ablauf
 
 ```
-eingang/          ← Fotos hier reinwerfen (Warteschlange, auch wenn Ollama aus ist)
-zur_pruefung/     ← von der KI ausgewertete Karten, warten auf deinen Swipe
-Notenmanager/     ← finale Ablage: <Fach>/<Jahr>/NN_Datum_Typ_Titel.ext + index.csv
+Fotos (Upload / Android-App / Immich)
+        │
+        ▼
+eingang/            ← Warteschlange (wartet, wenn Ollama aus ist)
+        │  Watcher + Ollama (Vision-Modell) liest Fach, Datum, Typ, Titel, Noten
+        ▼
+zur_pruefung/       ← Swipe-Karten in Web-App / Android-App
+        │  rechts = bestätigen · links = korrigieren
+        ▼
+Notenmanager/<Fach>/<Jahr>/NN_Datum_Typ_Titel.ext  +  index.csv
 ```
 
 ## Voraussetzungen
 
-- Python 3.10+
-- `pip install -r requirements.txt`
+- Python 3.10+, `pip install -r requirements.txt`
 - Ollama mit Vision-Modell, z. B. `ollama pull qwen2.5vl` (Modellname in `config.py` anpassbar)
+- optional: Immich-Server (Auto-Pull der Fotos), Android-App siehe unten
 
-## Nutzung
+## Quickstart
 
-1. **Watcher starten** (verarbeitet den Eingang, sobald Ollama erreichbar ist):
-   ```bash
-   python -m notenmanager.watcher            # dauerhaft laufen lassen
-   python -m notenmanager.watcher --einmal   # einmalig durchlaufen
-   ```
-   Ist Ollama gerade aus, bleiben die Fotos in `eingang/` liegen und werden beim
-   nächsten Lauf automatisch abgeholt.
+```bash
+pip install -r requirements.txt
+python -m notenmanager.watcher            # dauerhaft laufen lassen (Fotos auswerten)
+python -m notenmanager.webapp             # Swipe-App: http://localhost:5000
+```
 
-2. **Swipe-App starten**:
-   ```bash
-   python -m notenmanager.webapp
-   ```
-   Dann im Browser öffnen: `http://localhost:5000` — am Handy im selben WLAN über
-   die IP deines PCs, z. B. `http://192.168.1.20:5000`.
+Am Handy im selben WLAN: `http://<PC-IP>:5000` im Browser öffnen.
 
-3. **Prüfen**: Karte nach rechts swipen (oder Button) = richtig einsortieren.
-   Links swipen = Fach/Datum/Typ/Titel korrigieren und dann einsortieren.
-   "KI erneut" wertet das Foto noch einmal aus (braucht laufendes Ollama).
+`python -m notenmanager.watcher --einmal` verarbeitet den Eingang einmalig.
 
 ## Fotos einspeisen
 
-Drei Wege, Fotos in die Warteschlange (`eingang/`) zu bekommen:
-
-1. **Web-App:** oben „Fotos hochladen" — mehrere Bilder/PDFs auf einmal (POST `/api/upload`)
+1. **Web-App:** oben „Fotos hochladen" — mehrere Bilder/PDFs auf einmal (`POST /api/upload`)
 2. **Android-App:** Auto-Sync aus der Galerie (siehe unten)
 3. **Immich:** in `config.py` `IMMICH_URL` (z. B. `http://192.168.1.20:2283`) und
    `IMMICH_API_KEY` eintragen (Immich → Einstellungen → API-Schlüssel). Der Watcher
-   zieht dann bei jedem Lauf neue Bilder automatisch von Immich in `eingang/`
-   (Fortschritt wird in `immich_state.json` gespeichert).
+   zieht dann bei jedem Lauf neue Bilder automatisch in `eingang/`
+   (Fortschritt in `immich_state.json`, per `.gitignore` nicht versioniert).
 
 ## Android-App (`android-app/`)
 
-Die App holt neue Fotos automatisch aus der Galerie (Kamera) und lädt sie im WLAN
-auf den PC hoch (`POST /api/upload` → landet in `eingang/`). Prüfung per Swipe direkt
-in der App: rechts = richtig, links = korrigieren.
+Holt neue Fotos automatisch aus der Galerie und lädt sie im WLAN auf den PC hoch.
+Prüfung per Swipe direkt in der App (rechts = richtig, links = korrigieren).
 
-- **Server-IP** in der App eintragen (PC im selben WLAN, z. B. `http://192.168.1.20:5000`)
-- Auto-Sync: WorkManager alle 15 Min., nur im WLAN; erster Lauf sichert Fotos der letzten 24 h
-- Build: Android Studio öffnen → `android-app/` als Projekt → Run (APK/Sideload)
+- **Server-IP** in der App eintragen (PC im selben WLAN)
+- Auto-Sync: WorkManager alle 15 Min., nur im WLAN; erster Lauf: letzte 24 h
+- Build: Android Studio → `android-app/` öffnen → `Build → Build APK(s)`
+  (APK unter `app/build/outputs/apk/debug/`), dann aufs Handy sideloaden
+- Hinweis: App in den Android-Akku-Einstellungen von der Optimierung ausnehmen
 
-Hinweise: `usesCleartextTraffic` ist an, weil die Verbindung lokal per HTTP läuft.
-Hintergrund-Sync hängt von den Android-Energiespar-Einstellungen ab (App ggf. von
- der Optimierung ausnehmen).
+## API (localhost:5000)
+
+| Endpunkt | Methode | Zweck |
+|---|---|---|
+| `/` | GET | Swipe-Web-App |
+| `/api/status` | GET | Ollama-Status, offene/wartende Zähler |
+| `/api/naechster` | GET | nächste Prüf-Karte inkl. Bild-URL |
+| `/api/upload` | POST | Foto hochladen (multipart, Feld `foto`) |
+| `/api/bestaetigen` | POST | `{id}` → einsortieren |
+| `/api/korrigieren` | POST | `{id, fach, datum, typ, titel}` → korrigiert einsortieren |
+| `/api/erneut` | POST | `{id}` → Foto mit Ollama neu auswerten (503 wenn Ollama aus) |
+| `/bilder/<datei>` | GET | Prüf-Bild ausliefern |
+
+## Konfiguration (`config.py`)
+
+`OLLAMA_URL`, `MODEL`, `IMMICH_URL`, `IMMICH_API_KEY`, erlaubte Dateiendungen.
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests
-python tests/smoke_webapp.py
+python -m unittest discover -s tests   # 9 Unit-Tests
+python tests/smoke_webapp.py           # API-Smoke inkl. Upload
 ```
 
 ## Datenschutz
 
-Alles läuft lokal auf deinem PC. Es werden keine Daten an externe Dienste gesendet
-(außer du änderst `OLLAMA_URL` in `config.py` auf einen entfernten Server).
+Fotos und erkannte Daten verlassen den PC nicht. Der Immich-API-Key liegt in
+`config.py` — Repo privat halten.
