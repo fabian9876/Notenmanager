@@ -33,8 +33,10 @@ pro Fach. Alles läuft in **einem Docker-Container** auf deinem PC. Keine Cloud.
 - 📥 **Fotos einspeisen** per Web-Upload, Android-App (Auto-Sync aus der Galerie) oder Immich-Auto-Pull
 - 🤖 **OCR komplett im Container** (Tesseract deutsch, PDF via poppler, HEIC via pillow-heif) — optional Ollama-Vision als zweite Engine
 - 👆 **Swipe-App** (Tinder-Stil, auch mobil im WLAN): rechts bestätigen, links korrigieren, „KI erneut"
-- 📊 **Übersicht**: alle einsortierten Arbeiten + Notendurchschnitt pro Fach (`index.csv`)
-- ⚙ **Einstellungsseite**: Engines, URLs, Intervall, Verbindungstest
+- 📊 **Übersicht**: alle einsortierten Arbeiten + Notendurchschnitt pro Fach, **Suche/Filter**, **Notenverlauf-Chart** pro Fach, **Löschen** einzelner Einträge, **CSV-Export**
+- 🔁 **Duplikat-Erkennung** per Datei-Hash (kein doppelter Upload)
+- ⌨️ **Tastatur-Shortcuts** in der Swipe-App: `→` richtig, `←` korrigieren, `E` KI erneut
+- ⚙ **Einstellungsseite**: Engines, URLs, Intervall, **eigene Fachliste**, Verbindungstest
 - 🐳 **Ein Container** inkl. Healthcheck; Daten persistent in `./data/`
 
 ## Ablauf

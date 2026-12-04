@@ -24,8 +24,6 @@ ENV NM_DATA_DIR=/data \
 EXPOSE 5000
 VOLUME ["/data"]
 
-USER app
-
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/status', timeout=3)" || exit 1
 
