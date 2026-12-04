@@ -1,5 +1,6 @@
 import argparse
 import json
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -12,7 +13,15 @@ def _neue_id() -> str:
     return uuid.uuid4().hex[:12]
 
 
+_lock = threading.Lock()
+
+
 def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
+    with _lock:
+        return _verarbeite_eingang(root)
+
+
+def _verarbeite_eingang(root: Path) -> dict:
     s = settings_store.load()
     ollama_url, model = s["ollama_url"], s["model"]
     eingang = root / "eingang"
@@ -44,7 +53,7 @@ def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
 
     verarbeitet, fehler, wartend = 0, [], []
     for datei in sorted(eingang.iterdir()):
-        if datei.suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
+        if datei.suffix.lower() not in config.ERLAUBTE_ENDUNGEN or not datei.exists():
             continue
         try:
             if engine == "tesseract":
