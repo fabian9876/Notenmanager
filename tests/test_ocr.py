@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -46,6 +47,41 @@ class TestPreview(unittest.TestCase):
             self.assertTrue(ziel.exists())
             with Image.open(ziel) as im:
                 self.assertEqual(im.format, "JPEG")
+
+
+class TestImmichOcrEngine(unittest.TestCase):
+    def test_ocr_fuer_datei_per_id(self):
+        from notenmanager import immich_client
+        aufrufe = []
+        alt = immich_client._get
+        def fake_get(url, key, timeout=60.0):
+            aufrufe.append(url)
+            if url.endswith("/ocr"):
+                return json.dumps([{"text": "Klassenarbeit Mathe 10.03.2025 Note: 2"}]).encode()
+            return b"[]"
+        immich_client._get = fake_get
+        try:
+            text = immich_client.ocr_fuer_datei("http://immich:2283", "key", "immich_abc-123_IMG_0075.HEIC")
+        finally:
+            immich_client._get = alt
+        self.assertIn("Klassenarbeit", text)
+        self.assertTrue(aufrufe[0].endswith("/api/assets/abc-123/ocr"))
+
+    def test_analysiere_datei_immich_fallback(self):
+        from notenmanager import immich_client
+        alt_ocr = immich_client.ocr_fuer_datei
+        alt_datei = ocr_engine.datei_text
+        immich_client.ocr_fuer_datei = lambda *a, **k: None
+        ocr_engine.datei_text = lambda *a, **k: "Hausaufgabe Deutsch 2025-05-01 Note: 3"
+        try:
+            e = ocr_engine.analysiere_datei("foto.jpg",
+                                           {"ocr_engine": "immich", "immich_url": "", "immich_api_key": ""},
+                                           TYPEN)
+        finally:
+            immich_client.ocr_fuer_datei = alt_ocr
+            ocr_engine.datei_text = alt_datei
+        self.assertEqual(e["fach"], "Deutsch")
+        self.assertEqual(e["typ"], "Hausaufgabe")
 
 
 if __name__ == "__main__":

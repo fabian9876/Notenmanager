@@ -33,7 +33,7 @@ $("btnTest").onclick = async () => {
   const t = await (await fetch("/api/einstellungen/test")).json();
   $("msg").textContent =
     `Ollama: ${t.ollama ? "erreichbar" : "nicht erreichbar"} · ` +
-    `Immich: ${t.immich_konfiguriert ? "konfiguriert" : "nicht konfiguriert"}`;
+    `Immich: ${t.immich ? "erreichbar (mit API-Key)" : "nicht erreichbar/konfiguriert"}`;
 };
 
 laden();

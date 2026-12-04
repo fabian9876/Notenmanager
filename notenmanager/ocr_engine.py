@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from notenmanager import immich_client, ollama_client
 from notenmanager.ollama_client import normalisiere_eintrag
 
 FACH_VORSCHLAEGE = [
@@ -123,3 +124,19 @@ def extrahiere_eintrag(text: str, erlaubte_typen, faecher=None) -> dict:
     return normalisiere_eintrag(
         {"fach": fach, "datum": datum, "typ": typ, "titel": titel, "noten": noten},
         erlaubte_typen)
+
+
+def analysiere_datei(pfad, s: dict, erlaubte_typen) -> dict:
+    engine = s.get("ocr_engine", "tesseract")
+    faecher = s.get("faecher")
+    if engine == "immich":
+        text = immich_client.ocr_fuer_datei(s.get("immich_url", ""), s.get("immich_api_key", ""), Path(pfad).name)
+        if text is None:
+            text = datei_text(pfad)
+        return extrahiere_eintrag(text, erlaubte_typen, faecher=faecher)
+    if engine == "ollama":
+        if Path(pfad).suffix.lower() == ".pdf":
+            raise RuntimeError("PDF wird nur mit OCR-Engine 'tesseract' oder 'immich' unterstützt")
+        roh = ollama_client.bild_auswerten(pfad, s["ollama_url"], s["model"])
+        return ollama_client.normalisiere_eintrag(roh, erlaubte_typen)
+    return extrahiere_eintrag(datei_text(pfad), erlaubte_typen, faecher=faecher)

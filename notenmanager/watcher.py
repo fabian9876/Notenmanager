@@ -56,14 +56,7 @@ def _verarbeite_eingang(root: Path) -> dict:
         if datei.suffix.lower() not in config.ERLAUBTE_ENDUNGEN or not datei.exists():
             continue
         try:
-            if engine == "tesseract":
-                eintrag = ocr_engine.extrahiere_eintrag(ocr_engine.datei_text(datei), config.TYPEN,
-                                                        faecher=s.get("faecher"))
-            elif datei.suffix.lower() == ".pdf":
-                raise RuntimeError("PDF wird nur mit OCR-Engine 'tesseract' unterstützt")
-            else:
-                roh = ollama_client.bild_auswerten(datei, ollama_url, model)
-                eintrag = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
+            eintrag = ocr_engine.analysiere_datei(datei, s, config.TYPEN)
             eintrag["id"] = _neue_id()
             eintrag["datei"] = f"{eintrag['id']}.jpg"
             if datei.suffix.lower() == ".jpg":

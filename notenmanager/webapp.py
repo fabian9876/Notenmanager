@@ -167,15 +167,10 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         if eintrag is None:
             return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
         s = settings_store.load()
-        if s.get("ocr_engine", "ollama") == "tesseract":
-            if not ocr_engine.ist_verfuegbar():
-                return jsonify({"ok": False, "fehler": "tesseract nicht installiert"}), 503
-            neu = ocr_engine.extrahiere_eintrag(ocr_engine.datei_text(pruefung / eintrag["datei"]), config.TYPEN)
-        else:
-            if not ollama_client.ist_erreichbar(s["ollama_url"]):
-                return jsonify({"ok": False, "fehler": "Ollama ist gerade nicht erreichbar"}), 503
-            roh = ollama_client.bild_auswerten(pruefung / eintrag["datei"], s["ollama_url"], s["model"])
-            neu = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
+        try:
+            neu = ocr_engine.analysiere_datei(pruefung / eintrag["datei"], s, config.TYPEN)
+        except Exception as e:
+            return jsonify({"ok": False, "fehler": str(e)}), 503
         eintrag.update(neu)
         meta_pfad.write_text(json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
         return jsonify({"ok": True, "eintrag": eintrag})
@@ -225,9 +220,16 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     @app.get("/api/einstellungen/test")
     def einstellungen_test():
         s = settings_store.load()
+        immich_ok = False
+        if immich_client.ist_konfiguriert(s["immich_url"], s["immich_api_key"]):
+            try:
+                immich_client.neue_assets(s["immich_url"], s["immich_api_key"])
+                immich_ok = True
+            except Exception:
+                immich_ok = False
         return jsonify({
             "ollama": ollama_client.ist_erreichbar(s["ollama_url"]),
-            "immich_konfiguriert": immich_client.ist_konfiguriert(s["immich_url"], s["immich_api_key"]),
+            "immich": immich_ok,
         })
 
     return app
