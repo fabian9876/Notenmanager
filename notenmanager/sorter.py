@@ -55,6 +55,30 @@ def index_aktualisieren(index_csv: Path, eintrag: dict, nummer: int, dateipfad: 
         ])
 
 
+def entferne_aus_index(index_csv: Path, dateipfad: str) -> bool:
+    index_csv = Path(index_csv)
+    if not index_csv.exists():
+        return False
+    with open(index_csv, encoding="utf-8") as f:
+        zeilen = list(csv.reader(f))
+    if len(zeilen) < 2:
+        return False
+    header, rest = zeilen[0], zeilen[1:]
+    geaendert = False
+    neu = []
+    for z in rest:
+        if len(z) >= 8 and z[7] == dateipfad:
+            geaendert = True
+        else:
+            neu.append(z)
+    if geaendert:
+        with open(index_csv, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(header)
+            w.writerows(neu)
+    return geaendert
+
+
 def in_ablage(ablage: Path, index_csv: Path, eintrag: dict, quelle: Path, status: str = "bestaetigt") -> Path:
     jahr = jahr_aus_datum(eintrag["datum"])
     ziel_dir = Path(ablage) / eintrag["fach"] / jahr

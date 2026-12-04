@@ -30,11 +30,24 @@ class TestStats(unittest.TestCase):
         self.assertEqual(u["faecher"]["Mathe"]["anzahl"], 2)
         self.assertAlmostEqual(u["faecher"]["Mathe"]["durchschnitt"], (2.0 + 1.0 + 3.0) / 3, places=2)
         self.assertIsNone(u["faecher"]["Deutsch"]["durchschnitt"])
+        self.assertEqual([v["datum"] for v in u["faecher"]["Mathe"]["verlauf"]], ["2025-03-10", "2025-04-01"])
 
     def test_leere_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             u = stats.uebersicht(Path(tmp) / "index.csv")
         self.assertEqual(u, {"eintraege": [], "faecher": {}})
+
+    def test_export_schreibt_dateien(self):
+        import json
+        p = self._schreibe_index([
+            [1, "Mathe", "2025", "2025-03-10", "Klassenarbeit", "KA 3", "2", "x.jpg", "bestaetigt"],
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            d = stats.exportiere(Path(tmp) / "export", p)
+            sensoren = json.loads((d / "sensoren.json").read_text(encoding="utf-8"))
+            assert sensoren["faecher"]["Mathe"]["durchschnitt"] == 2.0
+            assert (d / "faecher" / "Mathe.json").exists()
+            assert (d / "alle.json").exists()
 
 
 if __name__ == "__main__":

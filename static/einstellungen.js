@@ -8,6 +8,7 @@ async function laden() {
   $("intervall").value = s.intervall || 10;
   $("immich_url").value = s.immich_url || "";
   $("immich_api_key").value = s.immich_api_key || "";
+  $("faecher").value = Array.isArray(s.faecher) ? s.faecher.join(", ") : "";
 }
 
 $("form").onsubmit = async (e) => {
@@ -22,6 +23,7 @@ $("form").onsubmit = async (e) => {
       intervall: parseInt($("intervall").value, 10) || 10,
       immich_url: $("immich_url").value.trim(),
       immich_api_key: $("immich_api_key").value,
+      faecher: $("faecher").value.split(",").map((f) => f.trim()).filter(Boolean),
     }),
   });
   $("msg").textContent = r.ok ? "Gespeichert." : "Fehler beim Speichern.";

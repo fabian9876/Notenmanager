@@ -3,10 +3,12 @@ import os
 from pathlib import Path
 
 import config
+from notenmanager.ocr_engine import FACH_VORSCHLAEGE
 
 SETTINGS_FILE = Path(os.environ.get("NM_SETTINGS_FILE", str(config.DATA_ROOT / "settings.json")))
 
 DEFAULTS = {
+    "faecher": list(FACH_VORSCHLAEGE),
     "ollama_url": config.OLLAMA_URL,
     "model": config.MODEL,
     "immich_url": config.IMMICH_URL,
@@ -45,6 +47,10 @@ def load(path=None) -> dict:
             data["intervall"] = int(data["intervall"])
         except ValueError:
             data["intervall"] = DEFAULTS["intervall"]
+    if isinstance(data.get("faecher"), str):
+        data["faecher"] = [f.strip() for f in data["faecher"].split(",") if f.strip()]
+    if not isinstance(data.get("faecher"), list) or not data["faecher"]:
+        data["faecher"] = list(DEFAULTS["faecher"])
     return data
 
 

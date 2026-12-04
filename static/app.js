@@ -58,6 +58,21 @@ $("btn-rechts").onclick = async () => {
 
 $("btn-links").onclick = () => { $("korrektur").hidden = !$("korrektur").hidden; };
 
+$("btnManuell").onclick = () => { $("manuell").hidden = !$("manuell").hidden; };
+
+$("manuell").onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await post("/api/eintragen", {
+    fach: $("m-fach").value, datum: $("m-datum").value, typ: $("m-typ").value,
+    titel: $("m-titel").value, noten: $("m-noten").value,
+  });
+  const d = await r.json();
+  $("uploadStatus").style.color = "#d8f34e";
+  $("uploadStatus").textContent = r.ok ? `✔ eingetragen: ${d.ziel.split(/[\\/]/).slice(-3).join("/")}` : `⚠ ${d.fehler}`;
+  if (r.ok) { $("manuell").reset(); $("manuell").hidden = true; }
+  statusLaden();
+};
+
 $("korrektur").onsubmit = async (e) => {
   e.preventDefault();
   if (!aktueller) return;
@@ -101,12 +116,15 @@ $("btn-erneut").onclick = async () => {
   });
 })();
 
-const typSelect = $("k-typ");
-["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Sonstiges"].forEach((t) => {
-  const o = document.createElement("option");
-  o.value = t; o.textContent = t;
-  typSelect.appendChild(o);
-});
+const typen = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"];
+for (const sel of [$("k-typ"), $("m-typ")]) {
+  typen.forEach((t) => {
+    const o = document.createElement("option");
+    o.value = t; o.textContent = t;
+    sel.appendChild(o);
+  });
+}
+$("m-typ").value = "Notiz";
 
 $("uploadInput").addEventListener("change", async (e) => {
   const files = e.target.files;
@@ -122,6 +140,13 @@ $("uploadInput").addEventListener("change", async (e) => {
   $("uploadStatus").textContent = `${ok}/${files.length} hochgeladen (wartet auf Ollama)`;
   e.target.value = "";
   statusLaden();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowRight") $("btn-rechts").click();
+  else if (e.key === "ArrowLeft") $("btn-links").click();
+  else if (e.key.toLowerCase() === "e") $("btn-erneut").click();
 });
 
 naechstenLaden();

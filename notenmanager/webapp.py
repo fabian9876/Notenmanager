@@ -1,12 +1,15 @@
+import csv
+import hashlib
+import io
 import json
 import tempfile
 import uuid
 from pathlib import Path
 
 import config
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
-from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, stats, watcher
+from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, stats
 
 
 def _lade_pruefungen(pruefung: Path):
@@ -83,6 +86,20 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         stats.exportiere(data_root / "export", index_csv)
         return ziel
 
+    hashes_file = data_root / "hashes.json"
+
+    def _hash_gesehen(data: bytes) -> bool:
+        h = hashlib.sha256(data).hexdigest()
+        try:
+            seen = set(json.loads(hashes_file.read_text(encoding="utf-8")).get("hashes", []))
+        except (OSError, json.JSONDecodeError):
+            seen = set()
+        if h in seen:
+            return True
+        seen.add(h)
+        hashes_file.write_text(json.dumps({"hashes": sorted(seen)}), encoding="utf-8")
+        return False
+
     @app.post("/api/upload")
     def upload():
         if "foto" not in request.files:
@@ -91,9 +108,35 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         name = secure_filename(datei.filename or "foto.jpg")
         if Path(name).suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
             return jsonify({"ok": False, "fehler": "Dateityp nicht erlaubt"}), 415
+        data = datei.read()
+        if _hash_gesehen(data):
+            return jsonify({"ok": False, "duplikat": True, "fehler": "Dieses Foto wurde schon hochgeladen"}), 409
         ziel = eingang / f"{uuid.uuid4().hex[:8]}_{name}"
-        datei.save(ziel)
+        ziel.write_bytes(data)
         return jsonify({"ok": True, "datei": ziel.name, "warteschlange": str(eingang)})
+
+    @app.delete("/api/loeschen")
+    def loeschen():
+        daten = request.get_json(silent=True) or {}
+        pfad = Path(daten.get("dateipfad", "")).resolve()
+        if not pfad.is_relative_to(ablage.resolve()):
+            return jsonify({"ok": False, "fehler": "Pfad liegt nicht in der Ablage"}), 400
+        if pfad.exists():
+            pfad.unlink()
+        sorter.entferne_aus_index(index_csv, str(pfad))
+        stats.exportiere(data_root / "export", index_csv)
+        return jsonify({"ok": True})
+
+    @app.get("/api/export.csv")
+    def export_csv():
+        zeilen = stats.lade_index(index_csv)
+        buf = io.StringIO()
+        if zeilen:
+            w = csv.DictWriter(buf, fieldnames=list(zeilen[0].keys()))
+            w.writeheader()
+            w.writerows(zeilen)
+        return Response(buf.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=noten.csv"})
 
     @app.post("/api/bestaetigen")
     def bestaetigen():

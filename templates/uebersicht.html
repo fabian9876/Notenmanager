@@ -17,10 +17,20 @@
   </header>
   <main>
     <div id="fachChips" class="chips"></div>
+    <div id="verlaufBox" class="verlauf" hidden>
+      <div class="verlauf-head"><b id="verlaufTitel"></b><button id="verlaufZu" type="button">✕</button></div>
+      <svg id="verlaufSvg" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="filter">
+      <input id="fText" type="search" placeholder="Suche Titel/Notiz …">
+      <select id="fFach"><option value="">alle Fächer</option></select>
+      <select id="fTyp"><option value="">alle Typen</option></select>
+      <a class="csv-link" href="/api/export.csv" download="noten.csv">⬇ CSV</a>
+    </div>
     <div class="tabelle">
       <table>
         <thead>
-          <tr><th>Datum</th><th>Fach</th><th>Typ</th><th>Titel</th><th>Noten</th></tr>
+          <tr><th>Datum</th><th>Fach</th><th>Typ</th><th>Titel</th><th>Noten</th><th></th></tr>
         </thead>
         <tbody id="tabelleBody"></tbody>
       </table>

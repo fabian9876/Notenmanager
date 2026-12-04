@@ -111,6 +111,11 @@ main {
   cursor: pointer;
 }
 #uploadStatus { color: var(--accent); font-size: 0.8rem; font-weight: 600; }
+.manuell-btn {
+  margin-left: auto; padding: 10px 16px; border-radius: 999px; border: none;
+  background: var(--primary-strong); color: var(--primary); font-weight: 800; cursor: pointer;
+}
+.manuell-form { width: 100%; margin-bottom: 14px; }
 
 .karte {
   width: 100%;
@@ -231,6 +236,33 @@ main {
 .tabelle td { padding: 12px 14px; border-top: 1px solid var(--surface-2); }
 .tabelle tr:hover td { background: var(--surface-2); }
 .noten-zelle { color: var(--accent); font-weight: 700; }
+.chip-btn { border: none; cursor: pointer; font-family: inherit; }
+.chip-btn:hover { background: var(--primary-strong); }
+.chip-btn:hover b { color: var(--primary); }
+.del-btn {
+  background: none; border: none; cursor: pointer; font-size: 1rem;
+  border-radius: 999px; padding: 4px 8px;
+}
+.del-btn:hover { background: var(--error); }
+.filter {
+  width: 100%; display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.filter input, .filter select {
+  background: var(--surface); color: var(--text); border: none;
+  border-radius: 999px; padding: 10px 14px; font-size: 0.85rem; outline: none;
+}
+.filter input { flex: 1; min-width: 140px; }
+.csv-link {
+  background: var(--primary-strong); color: var(--primary); text-decoration: none;
+  border-radius: 999px; padding: 10px 16px; font-size: 0.85rem; font-weight: 800;
+}
+.verlauf {
+  width: 100%; background: var(--surface); border-radius: var(--radius-lg);
+  padding: 14px 16px; margin-bottom: 12px;
+}
+.verlauf-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.verlauf-head button { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 1rem; }
+#verlaufSvg { width: 100%; height: 80px; display: block; }
 #leerUe { padding: 40px; text-align: center; color: var(--text-dim); font-weight: 600; }
 
 /* Einstellungsseite */

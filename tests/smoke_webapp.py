@@ -67,4 +67,23 @@ assert (tmp / "export" / "faecher" / "Mathe.json").exists()
 assert client.get("/export/sensoren.json").status_code == 200
 assert client.get("/api/uebersicht").get_json()["faecher"]["Mathe"]["anzahl"] == 2
 
+# Duplikat-Erkennung
+r = client.post("/api/upload", data={"foto": (BytesIO(b"duplikat-test"), "Nochmal.jpg")},
+                content_type="multipart/form-data")
+assert r.get_json()["ok"]
+r = client.post("/api/upload", data={"foto": (BytesIO(b"duplikat-test"), "Duplikat.jpg")},
+                content_type="multipart/form-data")
+assert r.status_code == 409 and r.get_json()["duplikat"]
+
+# CSV-Export
+r = client.get("/api/export.csv")
+assert r.status_code == 200 and "Mathe" in r.get_data(as_text=True)
+
+# Löschen eines Eintrags
+ue = client.get("/api/uebersicht").get_json()["eintraege"]
+mathe_eintrag = next(e for e in ue if e["fach"] == "Mathe")
+r = client.delete("/api/loeschen", json={"dateipfad": mathe_eintrag["dateipfad"]})
+assert r.get_json()["ok"]
+assert client.get("/api/uebersicht").get_json()["faecher"]["Mathe"]["anzahl"] == 1
+
 print("SMOKE OK")

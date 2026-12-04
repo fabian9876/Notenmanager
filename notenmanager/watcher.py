@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 
 import config
-from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter
+from notenmanager import immich_client, ocr_engine, ollama_client, settings_store
 
 
 def _neue_id() -> str:
@@ -48,7 +48,8 @@ def verarbeite_eingang(root: Path = config.DATA_ROOT) -> dict:
             continue
         try:
             if engine == "tesseract":
-                eintrag = ocr_engine.extrahiere_eintrag(ocr_engine.datei_text(datei), config.TYPEN)
+                eintrag = ocr_engine.extrahiere_eintrag(ocr_engine.datei_text(datei), config.TYPEN,
+                                                        faecher=s.get("faecher"))
             elif datei.suffix.lower() == ".pdf":
                 raise RuntimeError("PDF wird nur mit OCR-Engine 'tesseract' unterstützt")
             else:

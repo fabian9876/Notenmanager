@@ -81,6 +81,41 @@ python -m notenmanager.watcher     # wertet Fotos aus (Intervall aus Einstellung
 python -m notenmanager.webapp      # Web-App auf http://localhost:5000
 ```
 
+## Manuelle Noteneingabe & Home Assistant
+
+**Manuell eintragen:** Auf der Prüf-Seite „＋ Note eintragen" — Fach, Datum, Typ, Titel,
+Note (z. B. `2` oder `1+`) — wird als Textdatei einsortiert und in `index.csv` erfasst.
+
+**Export für Home Assistant:** Nach jedem Eintrag landet in `./data/export/`:
+
+```
+data/export/
+├── sensoren.json          ← {"gesamt": {...}, "faecher": {"Mathe": {"anzahl": 3, "durchschnitt": 2.0}, ...}}
+├── alle.json              ← alle Einträge
+└── faecher/<Fach>.json    ← pro Fach
+```
+
+Zugriff wahlweise per HTTP (`http://<PC-IP>:5000/export/sensoren.json`) oder als Datei
+(`./data/export` in HA mounten, z. B. per Samba — dann siehst du die Noten auch im
+HA-Medienbrowser als Ordner).
+
+**HA-Beispiel (REST, ohne Mount):**
+
+```yaml
+rest:
+  - resource: http://192.168.1.20:5000/api/uebersicht
+    scan_interval: 60
+    sensor:
+      - name: "Noten gesamt Anzahl"
+        value_template: "{{ value_json.eintraege | length }}"
+      - name: "Noten Mathe Durchschnitt"
+        unit_of_measurement: "Ø"
+        value_template: "{{ value_json.faecher['Mathe'].durchschnitt }}"
+```
+
+Pro Fach jeweils einen Sensor anlegen (oder `sensoren.json` per File-Sensor einlesen und
+per Template-Sensoren ausrollen).
+
 ## Android-App (`android-app/`)
 
 Auto-Sync neuer Fotos aus der Galerie per WorkManager (alle 15 Min., nur WLAN) auf den PC;

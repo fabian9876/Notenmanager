@@ -35,12 +35,16 @@ def uebersicht(index_csv) -> dict:
     faecher = {}
     for e in eintraege:
         fach = e.get("fach") or "unbekannt"
-        d = faecher.setdefault(fach, {"anzahl": 0, "noten": []})
+        d = faecher.setdefault(fach, {"anzahl": 0, "noten": [], "verlauf": []})
         d["anzahl"] += 1
-        d["noten"].extend(noten_zahl(e.get("noten", "")))
+        werte = noten_zahl(e.get("noten", ""))
+        d["noten"].extend(werte)
+        if e.get("datum") and werte:
+            d["verlauf"].append({"datum": e["datum"], "wert": werte[0]})
     for d in faecher.values():
         noten = d.pop("noten")
         d["durchschnitt"] = round(sum(noten) / len(noten), 2) if noten else None
+        d["verlauf"].sort(key=lambda x: x["datum"])
     return {"eintraege": eintraege, "faecher": faecher}
 
 
