@@ -20,10 +20,28 @@
   </header>
   <main>
     <div class="upload">
-      <label for="uploadInput">📷 Fotos hochladen</label>
-      <input type="file" id="uploadInput" multiple accept="image/*,.pdf">
+      <button type="button" id="btnUpload" class="manuell-btn">📷 Fotos hochladen</button>
+      <button type="button" id="btnManuell" class="manuell-btn">＋ Note eintragen</button>
       <span id="uploadStatus"></span>
     </div>
+
+    <div id="uploadPanel" class="korrektur manuell-form" hidden>
+      <div class="upload-head">
+        <label for="uploadInput" class="pick">＋ Fotos hinzufügen</label>
+        <input type="file" id="uploadInput" multiple accept="image/*,.pdf" hidden>
+        <button type="button" id="btnUploadAll">Alle hochladen</button>
+      </div>
+      <ul id="uploadList" class="upload-list"></ul>
+    </div>
+
+    <form id="manuell" class="korrektur manuell-form" hidden>
+      <input id="m-fach" placeholder="Fach (z. B. Mathe)" required>
+      <input id="m-datum" placeholder="Datum (YYYY-MM-DD)">
+      <select id="m-typ"></select>
+      <input id="m-titel" placeholder="Titel (z. B. Mündliche Note)">
+      <input id="m-noten" placeholder="Note (z. B. 2 oder 1+)" required>
+      <button type="submit">Eintragen & einsortieren</button>
+    </form>
 
     <div id="karte" class="karte">
       <img id="bild" alt="Dokumentfoto">

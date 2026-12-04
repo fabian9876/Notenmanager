@@ -126,21 +126,53 @@ for (const sel of [$("k-typ"), $("m-typ")]) {
 }
 $("m-typ").value = "Notiz";
 
-$("uploadInput").addEventListener("change", async (e) => {
-  const files = e.target.files;
+let uploadQueue = [];
+
+$("btnUpload").onclick = () => { $("uploadPanel").hidden = !$("uploadPanel").hidden; };
+
+function renderQueue() {
+  const ul = $("uploadList");
+  ul.innerHTML = "";
+  uploadQueue.forEach((f, i) => {
+    const li = document.createElement("li");
+    li.textContent = f.name;
+    const x = document.createElement("button");
+    x.type = "button"; x.textContent = "✕"; x.className = "del-btn";
+    x.onclick = () => { uploadQueue.splice(i, 1); renderQueue(); };
+    li.appendChild(x);
+    ul.appendChild(li);
+  });
+  $("btnUploadAll").textContent = `Alle hochladen (${uploadQueue.length})`;
+  $("btnUploadAll").disabled = uploadQueue.length === 0;
+}
+
+$("uploadInput").addEventListener("change", (e) => {
+  uploadQueue.push(...e.target.files);
+  e.target.value = "";
+  renderQueue();
+});
+
+$("btnUploadAll").onclick = async () => {
+  const files = uploadQueue;
   if (!files.length) return;
-  $("uploadStatus").textContent = `${files.length} Foto(s) werden hochgeladen …`;
-  let ok = 0;
-  for (const f of files) {
+  $("uploadStatus").style.color = "#d8f34e";
+  $("uploadStatus").textContent = `0/${files.length} hochgeladen …`;
+  let ok = 0, dup = 0;
+  await Promise.all(files.map(async (f, i) => {
     const fd = new FormData();
     fd.append("foto", f);
     const r = await fetch("/api/upload", { method: "POST", body: fd });
-    if (r.ok) ok++;
-  }
-  $("uploadStatus").textContent = `${ok}/${files.length} hochgeladen (wartet auf Ollama)`;
-  e.target.value = "";
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) ok++; else if (d.duplikat) dup++;
+    $("uploadStatus").textContent = `${i + 1}/${files.length} hochgeladen …`;
+  }));
+  uploadQueue = [];
+  renderQueue();
+  $("uploadStatus").textContent =
+    `${ok} hochgeladen${dup ? `, ${dup} Duplikat(e) übersprungen` : ""} — OCR startet sofort`;
   statusLaden();
-});
+  naechstenLaden();
+};
 
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;

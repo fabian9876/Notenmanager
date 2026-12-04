@@ -3,13 +3,14 @@ import hashlib
 import io
 import json
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 
 import config
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
-from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, stats
+from notenmanager import immich_client, ocr_engine, ollama_client, settings_store, sorter, stats, watcher
 
 
 def _lade_pruefungen(pruefung: Path):
@@ -113,6 +114,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             return jsonify({"ok": False, "duplikat": True, "fehler": "Dieses Foto wurde schon hochgeladen"}), 409
         ziel = eingang / f"{uuid.uuid4().hex[:8]}_{name}"
         ziel.write_bytes(data)
+        threading.Thread(target=watcher.verarbeite_eingang, args=(data_root,), daemon=True).start()
         return jsonify({"ok": True, "datei": ziel.name, "warteschlange": str(eingang)})
 
     @app.delete("/api/loeschen")
