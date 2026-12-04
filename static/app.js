@@ -33,6 +33,7 @@ async function naechstenLaden() {
   $("typ").textContent = aktueller.typ;
   $("titel").textContent = aktueller.titel;
   $("noten").textContent = (aktueller.noten || []).join(", ") || "–";
+  $("rohtext").textContent = aktueller.rohtext || "(kein Text erkannt)";
   $("k-fach").value = aktueller.fach;
   $("k-datum").value = aktueller.datum;
   $("k-titel").value = aktueller.titel;

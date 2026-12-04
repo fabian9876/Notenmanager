@@ -81,4 +81,7 @@ def normalisiere_eintrag(rohdaten: dict, erlaubte_typen) -> dict:
         noten = [str(noten)] if noten else []
     noten = [str(n).strip() for n in noten if str(n).strip()]
 
-    return {"fach": fach, "datum": datum, "typ": typ, "titel": titel, "noten": noten}
+    eintrag = {"fach": fach, "datum": datum, "typ": typ, "titel": titel, "noten": noten}
+    if rohdaten.get("rohtext"):
+        eintrag["rohtext"] = str(rohdaten["rohtext"])
+    return eintrag

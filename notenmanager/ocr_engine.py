@@ -14,6 +14,11 @@ FACH_VORSCHLAEGE = [
     "Wirtschaft", "Technik", "Hauswirtschaft",
 ]
 
+NOTEN_WORT = {
+    "sehr gut": "1", "gut": "2", "befriedigend": "3",
+    "ausreichend": "4", "mangelhaft": "5", "ungenuegend": "6", "ungenügend": "6",
+}
+
 _TYP_KEYWORDS = [
     ("zeugnis", "Zeugnis"),
     ("klassenarbeit", "Klassenarbeit"),
@@ -113,16 +118,21 @@ def extrahiere_eintrag(text: str, erlaubte_typen, faecher=None) -> dict:
             break
 
     fach = "unbekannt"
+    norm = niedrig.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
     for f in faecher:
-        if f.lower() in niedrig:
+        if f.lower() in niedrig or f.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue") in norm:
             fach = "Mathe" if f == "Mathematik" else f
             break
 
-    noten = re.findall(r"(?:Note|Bewertung)[:\s]*([1-6][+-]?)", text, flags=re.IGNORECASE)
+    noten = re.findall(
+        r"(?:Note|Bewertung|Leistung)[:;\s]*([1-6][+-]?|sehr gut|gut|befriedigend|ausreichend|mangelhaft|ungenüg\w*)",
+        text, flags=re.IGNORECASE)
+    noten = [NOTEN_WORT.get(n.lower(), n) for n in noten]
     titel = zeilen[0] if zeilen else "unbekannt"
 
     return normalisiere_eintrag(
-        {"fach": fach, "datum": datum, "typ": typ, "titel": titel, "noten": noten},
+        {"fach": fach, "datum": datum, "typ": typ, "titel": titel, "noten": noten,
+         "rohtext": text[:2000]},
         erlaubte_typen)
 
 

@@ -10,6 +10,8 @@ NOTEN_WERT = {
     "4+": 3.7, "4": 4.0, "4-": 4.3,
     "5+": 4.7, "5": 5.0, "5-": 5.3,
     "6": 6.0,
+    "sehr gut": 1.0, "gut": 2.0, "befriedigend": 3.0,
+    "ausreichend": 4.0, "mangelhaft": 5.0, "ungenügend": 6.0,
 }
 
 

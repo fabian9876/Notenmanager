@@ -173,6 +173,13 @@ main {
 .chip b { color: var(--primary); margin-right: 4px; }
 .chip.noten b { color: var(--accent); }
 
+.rohtext { margin: 10px 4px 0; font-size: 0.8rem; color: var(--text-dim); }
+.rohtext summary { cursor: pointer; font-weight: 700; }
+.rohtext pre {
+  white-space: pre-wrap; background: var(--bg); border-radius: var(--radius-md);
+  padding: 10px; max-height: 200px; overflow-y: auto; font-size: 0.75rem;
+}
+
 .korrektur {
   margin-top: 12px;
   background: var(--surface-2);
