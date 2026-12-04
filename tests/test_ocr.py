@@ -35,5 +35,18 @@ class TestExtrahiere(unittest.TestCase):
         self.assertEqual(e["noten"], [])
 
 
+class TestPreview(unittest.TestCase):
+    def test_preview_jpg_aus_png(self):
+        import tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "foto.png"
+            Image.new("RGB", (100, 140), "white").save(src)
+            ziel = ocr_engine.preview_jpg(src, Path(tmp) / "preview.jpg")
+            self.assertTrue(ziel.exists())
+            with Image.open(ziel) as im:
+                self.assertEqual(im.format, "JPEG")
+
+
 if __name__ == "__main__":
     unittest.main()

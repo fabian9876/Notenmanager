@@ -65,10 +65,14 @@ def _verarbeite_eingang(root: Path) -> dict:
                 roh = ollama_client.bild_auswerten(datei, ollama_url, model)
                 eintrag = ollama_client.normalisiere_eintrag(roh, config.TYPEN)
             eintrag["id"] = _neue_id()
-            eintrag["datei"] = f"{eintrag['id']}{datei.suffix.lower()}"
+            eintrag["datei"] = f"{eintrag['id']}.jpg"
+            if datei.suffix.lower() == ".jpg":
+                datei.rename(pruefung / eintrag["datei"])
+            else:
+                ocr_engine.preview_jpg(datei, pruefung / eintrag["datei"])
+                datei.unlink()
             (pruefung / f"{eintrag['id']}.json").write_text(
                 json.dumps(eintrag, ensure_ascii=False, indent=2), encoding="utf-8")
-            datei.rename(pruefung / eintrag["datei"])
             verarbeitet += 1
         except Exception as e:
             fehler.append({"datei": datei.name, "fehler": str(e)})

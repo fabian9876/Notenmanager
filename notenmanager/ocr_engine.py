@@ -27,13 +27,42 @@ def ist_verfuegbar() -> bool:
     return shutil.which("tesseract") is not None
 
 
+def _vorverarbeite(bild_pfad):
+    from PIL import Image, ImageOps
+    im = Image.open(bild_pfad).convert("L")
+    im = ImageOps.autocontrast(im)
+    if im.width < 1600:
+        faktor = 1600 / im.width
+        im = im.resize((1600, int(im.height * faktor)), Image.LANCZOS)
+    return im
+
+
 def bild_text(bild_pfad, sprache: str = "deu") -> str:
-    r = subprocess.run(
-        ["tesseract", str(bild_pfad), "stdout", "-l", sprache],
-        capture_output=True, text=True, timeout=180)
+    im = _vorverarbeite(bild_pfad)
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / "ocr.jpg"
+        im.save(tmp, quality=90)
+        r = subprocess.run(
+            ["tesseract", str(tmp), "stdout", "-l", sprache, "--psm", "6"],
+            capture_output=True, text=True, timeout=180)
     if r.returncode != 0:
         raise RuntimeError(f"tesseract-Fehler: {r.stderr.strip()}")
     return r.stdout
+
+
+def preview_jpg(pfad, ziel) -> Path:
+    from PIL import Image
+    p, z = Path(pfad), Path(ziel)
+    if p.suffix.lower() == ".pdf":
+        with tempfile.TemporaryDirectory() as td:
+            subprocess.run(
+                ["pdftoppm", "-png", "-r", "150", "-f", "1", "-l", "1", str(p), f"{td}/s"],
+                check=True, timeout=120)
+            seite = sorted(Path(td).glob("s*.png"))[0]
+            Image.open(seite).convert("RGB").save(z, quality=88)
+    else:
+        Image.open(p).convert("RGB").save(z, quality=88)
+    return z
 
 
 def pdf_text(pdf_pfad, sprache: str = "deu") -> str:
