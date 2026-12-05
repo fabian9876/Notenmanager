@@ -68,6 +68,7 @@ def default_settings() -> dict:
         "ocr_engine": config.OCR_ENGINE,
         "intervall": "10",
         "faecher": json.dumps(list(FACH_VORSCHLAEGE), ensure_ascii=False),
+        "onboarding_done": "0",
     }
 
 

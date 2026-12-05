@@ -4,20 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Notenmanager</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#6750a4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header>
     <h1>Notenmanager</h1>
-    <div class="right">
-      <span id="status">lädt …</span>
-      <nav class="topnav">
-        <a href="/" data-route="/" class="active">Prüfen</a>
-        <a href="/uebersicht" data-route="/uebersicht">Übersicht</a>
-        <a href="/einstellungen" data-route="/einstellungen" title="Einstellungen">⚙</a>
-      </nav>
-    </div>
+    <span id="status">lädt …</span>
   </header>
+
+  <nav class="bottomnav">
+    <a href="/" data-route="/" class="active"><span class="bn-ico">👆</span>Prüfen</a>
+    <a href="/uebersicht" data-route="/uebersicht"><span class="bn-ico">📊</span>Übersicht</a>
+    <a href="/einstellungen" data-route="/einstellungen"><span class="bn-ico">⚙️</span>Einstell.</a>
+  </nav>
+
+  <div id="setupOverlay" class="overlay" hidden>
+    <div class="setup-card">
+      <h2>👋 Willkommen!</h2>
+      <p class="setup-sub">In 3 Schritten einsatzbereit.</p>
+      <div id="setupStep"></div>
+      <div class="setup-nav">
+        <button type="button" id="setupSkip" class="ghost">Später</button>
+        <button type="button" id="setupNext" class="primary">Weiter →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
   <main>
     <section class="view" id="view-pruefen">
       <div class="upload">
@@ -125,6 +144,7 @@
         <button type="submit">Speichern</button>
         <button type="button" class="test" id="btnTest">Verbindungen testen</button>
         <div id="msg"></div>
+        <p class="version" id="versionLine"></p>
       </form>
     </section>
   </main>

@@ -9,7 +9,7 @@ from pathlib import Path
 import config
 from flask import Flask, Response, jsonify, request, send_from_directory, send_file
 from werkzeug.utils import secure_filename
-from notenmanager import db, immich_client, ocr_engine, ollama_client, sorter, stats
+from notenmanager import __version__, db, immich_client, ocr_engine, ollama_client, sorter, stats
 
 
 def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
@@ -47,6 +47,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         s = db.load_settings(con)
         engine = s.get("ocr_engine", "ollama")
         return jsonify({
+            "version": __version__,
             "engine": engine,
             "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),

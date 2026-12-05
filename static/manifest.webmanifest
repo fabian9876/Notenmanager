@@ -1,0 +1,12 @@
+{
+  "name": "Notenmanager",
+  "short_name": "Noten",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100e17",
+  "theme_color": "#6750a4",
+  "description": "Noten, Zeugnisse und Arbeiten per Foto-OCR automatisch einsortieren und per Swipe prüfen.",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

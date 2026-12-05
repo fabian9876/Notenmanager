@@ -3,6 +3,14 @@ const post = (url, data) => fetch(url, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
 });
 
+function toast(msg, err = false) {
+  const t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : "");
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
 let aktueller = null;
 let uploadQueue = [];
 let uebersichtAlle = [];
@@ -14,15 +22,64 @@ function route() {
   const p = location.pathname;
   const view = ROUTES[p] || "view-pruefen";
   document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== view));
-  document.querySelectorAll(".topnav a").forEach((a) =>
+  document.querySelectorAll(".bottomnav a").forEach((a) =>
     a.classList.toggle("active", a.dataset.route === (p === "/pruefen" ? "/" : p)));
   if (view === "view-pruefen") { naechstenLaden(); statusLaden(); }
   if (view === "view-uebersicht") ladeUebersicht();
   if (view === "view-einstellungen") ladeSettings();
 }
-document.querySelectorAll(".topnav a").forEach((a) =>
+document.querySelectorAll(".bottomnav a").forEach((a) =>
   a.addEventListener("click", (e) => { e.preventDefault(); history.pushState({}, "", a.getAttribute("href")); route(); }));
 window.addEventListener("popstate", route);
+
+/* ---------- Setup-Assistent (First Run) ---------- */
+const setupState = { step: 0, data: {} };
+const SETUP_STEPS = [
+  () => `<label>Wie sollen Fotos erkannt werden?
+      <select id="s-engine">
+        <option value="immich">📸 Immich ML-OCR (empfohlen, wenn du Immich nutzt)</option>
+        <option value="tesseract">🐳 Tesseract (läuft komplett in diesem Container)</option>
+        <option value="ollama">🦙 Ollama Vision-Modell (extern)</option>
+      </select></label>`,
+  () => `<label>Immich-Server (nur bei Immich-Engine)
+      <input id="s-immich" type="text" placeholder="http://192.168.1.20:2283"></label>
+    <label>Immich-API-Key
+      <input id="s-key" type="password" placeholder="x-api-key …"></label>
+    <label>Ollama-URL (nur bei Ollama-Engine)
+      <input id="s-ollama" type="text" placeholder="http://192.168.1.20:11434"></label>`,
+  () => `<label>Fächer (kommagetrennt)
+      <input id="s-faecher" type="text" value="Mathematik, Deutsch, Englisch, Französisch, Latein, Biologie, Chemie, Physik, Informatik, Geschichte, Geografie, Politik, Ethik, Religion, Kunst, Musik, Sport, Wirtschaft"></label>`,
+];
+function renderSetupStep() {
+  $("setupStep").innerHTML = SETUP_STEPS[setupState.step]();
+  const dots = `<div class="setup-dots">${SETUP_STEPS.map((_, i) => `<i class="${i <= setupState.step ? "on" : ""}"></i>`).join("")}</div>`;
+  $("setupStep").insertAdjacentHTML("beforeend", dots);
+  $("setupNext").textContent = setupState.step === SETUP_STEPS.length - 1 ? "Fertig 🎉" : "Weiter →";
+}
+async function saveSetup() {
+  setupState.data.ocr_engine = $("s-engine")?.value || setupState.data.ocr_engine;
+  if ($("s-immich")) setupState.data.immich_url = $("s-immich").value.trim();
+  if ($("s-key")) setupState.data.immich_api_key = $("s-key").value.trim();
+  if ($("s-ollama")) setupState.data.ollama_url = $("s-ollama").value.trim();
+  if ($("s-faecher")) setupState.data.faecher = $("s-faecher").value.split(",").map((f) => f.trim()).filter(Boolean);
+  await post("/api/einstellungen", { ...setupState.data, onboarding_done: "1" });
+  $("setupOverlay").hidden = true;
+  toast("Eingerichtet! 🎉");
+  statusLaden();
+}
+$("setupNext").onclick = async () => {
+  if (setupState.step < SETUP_STEPS.length - 1) { setupState.step++; renderSetupStep(); }
+  else await saveSetup();
+};
+$("setupSkip").onclick = async () => {
+  await post("/api/einstellungen", { onboarding_done: "1" });
+  $("setupOverlay").hidden = true;
+};
+async function checkOnboarding() {
+  const s = await (await fetch("/api/einstellungen")).json();
+  if (s.onboarding_done !== "1") { setupState.step = 0; renderSetupStep(); $("setupOverlay").hidden = false; }
+  $("versionLine").textContent = "Notenmanager v" + ((await (await fetch("/api/status")).json()).version || "?");
+}
 
 /* ---------- Prüfen ---------- */
 async function statusLaden() {
@@ -124,9 +181,8 @@ $("manuell").onsubmit = async (e) => {
     titel: $("m-titel").value, noten: $("m-noten").value,
   });
   const d = await r.json();
-  $("uploadStatus").style.color = "#d8f34e";
-  $("uploadStatus").textContent = r.ok ? "✔ eingetragen & einsortiert" : `⚠ ${d.fehler}`;
-  if (r.ok) { $("manuell").reset(); $("manuell").hidden = true; }
+  if (r.ok) { toast("✔ eingetragen & einsortiert"); $("manuell").reset(); $("manuell").hidden = true; }
+  else toast(`⚠ ${d.fehler}`, true);
   statusLaden();
 };
 
@@ -160,7 +216,7 @@ $("btnUploadAll").onclick = async () => {
     $("uploadStatus").textContent = `${i + 1}/${files.length} hochgeladen …`;
   }));
   uploadQueue = []; renderQueue();
-  $("uploadStatus").textContent = `${ok} hochgeladen${dup ? `, ${dup} Duplikat(e) übersprungen` : ""} — Worker verarbeitet`;
+  toast(`${ok} hochgeladen${dup ? `, ${dup} Duplikat(e)` : ""} — Worker verarbeitet`);
   statusLaden(); naechstenLaden();
 };
 
@@ -295,4 +351,5 @@ $("btnTest").onclick = async () => {
 
 /* ---------- Start ---------- */
 route();
+checkOnboarding();
 setInterval(() => { if (!document.getElementById("view-pruefen").hidden) statusLaden(); }, 10000);

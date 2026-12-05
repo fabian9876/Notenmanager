@@ -1,5 +1,6 @@
 # Notenmanager
 
+![Release](https://img.shields.io/badge/release-v1.0.0-6750a4)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
 ![OCR](https://img.shields.io/badge/OCR-Tesseract%20%28lokal%29-green)
@@ -9,6 +10,13 @@ Fotos von Noten, Zeugnissen und Arbeiten automatisch per **lokaler OCR/KI** erke
 nummeriert nach Fach/Jahr/Datum in Ordner einsortieren — und per **Swipe-App** kontrollieren
 (**rechts = richtig, links = korrigieren**). Dazu eine Übersichtsseite mit Notendurchschnitt
 pro Fach. Alles läuft in **einem Docker-Container** auf deinem PC. Keine Cloud.
+
+## Als App aufs Handy
+
+Die Web-App ist eine **PWA**: Im mobilen Browser `http://<PC-IP>:5000` öffnen →
+„Zum Home-Bildschirm hinzufügen" → läuft wie eine native App (Vollbild, eigenes Icon,
+Bottom-Navigation). Beim **ersten Start** führt ein Setup-Assistent durch die Einrichtung
+(OCR-Engine, Immich/Ollama, Fächer).
 
 ## Screenshots
 
