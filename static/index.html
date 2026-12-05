@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notenmanager</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Notenmanager</h1>
+    <div class="right">
+      <span id="status">lädt …</span>
+      <nav class="topnav">
+        <a href="/" data-route="/" class="active">Prüfen</a>
+        <a href="/uebersicht" data-route="/uebersicht">Übersicht</a>
+        <a href="/einstellungen" data-route="/einstellungen" title="Einstellungen">⚙</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="view" id="view-pruefen">
+      <div class="upload">
+        <button type="button" id="btnUpload" class="manuell-btn">📷 Fotos hochladen</button>
+        <button type="button" id="btnManuell" class="manuell-btn">＋ Note eintragen</button>
+        <span id="uploadStatus"></span>
+      </div>
+
+      <div id="uploadPanel" class="korrektur manuell-form" hidden>
+        <div class="upload-head">
+          <label for="uploadInput" class="pick">＋ Fotos hinzufügen</label>
+          <input type="file" id="uploadInput" multiple accept="image/*,.pdf" hidden>
+          <button type="button" id="btnUploadAll">Alle hochladen</button>
+        </div>
+        <ul id="uploadList" class="upload-list"></ul>
+      </div>
+
+      <form id="manuell" class="korrektur manuell-form" hidden>
+        <input id="m-fach" placeholder="Fach (z. B. Mathe)" required>
+        <input id="m-datum" placeholder="Datum (YYYY-MM-DD)">
+        <select id="m-typ"></select>
+        <input id="m-titel" placeholder="Titel (z. B. Mündliche Note)">
+        <input id="m-noten" placeholder="Note (z. B. 2 oder 1+)" required>
+        <button type="submit">Eintragen & einsortieren</button>
+      </form>
+
+      <div id="karte" class="karte">
+        <img id="bild" alt="Dokumentfoto">
+        <div class="chips">
+          <span class="chip"><b>Fach</b><span id="fach"></span></span>
+          <span class="chip"><b>Datum</b><span id="datum"></span></span>
+          <span class="chip"><b>Typ</b><span id="typ"></span></span>
+          <span class="chip"><b>Titel</b><span id="titel"></span></span>
+          <span class="chip noten"><b>Noten</b><span id="noten"></span></span>
+        </div>
+        <details class="rohtext">
+          <summary>Erkannter Text anzeigen</summary>
+          <pre id="rohtext"></pre>
+        </details>
+        <form id="korrektur" class="korrektur" hidden>
+          <input id="k-fach" placeholder="Fach">
+          <input id="k-datum" placeholder="Datum (YYYY-MM-DD)">
+          <select id="k-typ"></select>
+          <input id="k-titel" placeholder="Titel">
+          <button type="submit">Korrigiert einsortieren</button>
+        </form>
+      </div>
+      <div id="leer" hidden>Alles erledigt. 🎉</div>
+
+      <div class="Knoepfe">
+        <button id="btn-links" class="swipe links">✖ Falsch</button>
+        <button id="btn-erneut">🤖 Erneut</button>
+        <button id="btn-rechts" class="swipe rechts">✔ Richtig</button>
+      </div>
+    </section>
+
+    <section class="view" id="view-uebersicht" hidden>
+      <div id="fachChips" class="chips"></div>
+      <div id="verlaufBox" class="verlauf" hidden>
+        <div class="verlauf-head"><b id="verlaufTitel"></b><button id="verlaufZu" type="button">✕</button></div>
+        <svg id="verlaufSvg" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="filter">
+        <input id="fText" type="search" placeholder="Suche Titel/Notiz …">
+        <select id="fFach"><option value="">alle Fächer</option></select>
+        <select id="fTyp"><option value="">alle Typen</option></select>
+        <a class="csv-link" href="/api/export.csv" download="noten.csv">⬇ CSV</a>
+      </div>
+      <div class="tabelle">
+        <table>
+          <thead><tr><th>Datum</th><th>Fach</th><th>Typ</th><th>Titel</th><th>Noten</th><th></th></tr></thead>
+          <tbody id="tabelleBody"></tbody>
+        </table>
+        <div id="leerUe" hidden>Noch keine einsortierten Arbeiten.</div>
+      </div>
+    </section>
+
+    <section class="view" id="view-einstellungen" hidden>
+      <form class="settings" id="formSettings">
+        <label>OCR-Engine
+          <select id="ocr_engine">
+            <option value="immich">Immich ML-OCR (nutzt deinen Immich-Server)</option>
+            <option value="tesseract">Tesseract (läuft im Container)</option>
+            <option value="ollama">Ollama Vision-Modell (extern)</option>
+          </select>
+        </label>
+        <label>Ollama-URL (nur bei Ollama-Engine)
+          <input id="ollama_url" type="text" placeholder="http://localhost:11434">
+        </label>
+        <label>KI-Modell (nur bei Ollama-Engine)
+          <input id="model" type="text" placeholder="qwen2.5vl">
+        </label>
+        <label>Watcher-Intervall (Sekunden)
+          <input id="intervall" type="number" min="5" step="5">
+        </label>
+        <label>Fächer (kommagetrennt, für OCR-Erkennung)
+          <input id="faecher" type="text" placeholder="Mathe, Deutsch, Englisch, ...">
+        </label>
+        <label>Immich-URL (leer = aus)
+          <input id="immich_url" type="text" placeholder="http://192.168.1.20:2283">
+        </label>
+        <label>Immich-API-Key (leer lassen = unverändert)
+          <input id="immich_api_key" type="password" placeholder="••••">
+        </label>
+        <button type="submit">Speichern</button>
+        <button type="button" class="test" id="btnTest">Verbindungen testen</button>
+        <div id="msg"></div>
+      </form>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

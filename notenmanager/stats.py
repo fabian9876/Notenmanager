@@ -32,8 +32,7 @@ def noten_zahl(noten_str) -> list:
     return werte
 
 
-def uebersicht(index_csv) -> dict:
-    eintraege = lade_index(index_csv)
+def uebersicht_aus_eintraege(eintraege: list) -> dict:
     faecher = {}
     for e in eintraege:
         fach = e.get("fach") or "unbekannt"
@@ -54,8 +53,12 @@ def _datei_sicher(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9äöüÄÖÜß_.-]+", "_", name).strip("_") or "unbekannt"
 
 
-def exportiere(export_dir, index_csv) -> Path:
-    u = uebersicht(index_csv)
+def uebersicht(index_csv) -> dict:
+    return uebersicht_aus_eintraege(lade_index(index_csv))
+
+
+def exportiere(export_dir, eintraege: list) -> Path:
+    u = uebersicht_aus_eintraege(eintraege)
     d = Path(export_dir)
     (d / "faecher").mkdir(parents=True, exist_ok=True)
     gesamt_noten = []

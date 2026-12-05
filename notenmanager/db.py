@@ -1,0 +1,274 @@
+import json
+import os
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+import config
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS documents (
+  id TEXT PRIMARY KEY,
+  hash TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'eingang',
+  fach TEXT NOT NULL DEFAULT '',
+  datum TEXT NOT NULL DEFAULT '',
+  typ TEXT NOT NULL DEFAULT '',
+  titel TEXT NOT NULL DEFAULT '',
+  noten TEXT NOT NULL DEFAULT '',
+  rohtext TEXT NOT NULL DEFAULT '',
+  dateipfad TEXT NOT NULL DEFAULT '',
+  engine TEXT NOT NULL DEFAULT '',
+  fehler TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_documents_status ON documents(status);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS worker_heartbeat (id INTEGER PRIMARY KEY CHECK (id = 1), ts TEXT NOT NULL);
+"""
+
+ENV_MAP = {
+    "ollama_url": "NM_OLLAMA_URL",
+    "model": "NM_MODEL",
+    "immich_url": "NM_IMMICH_URL",
+    "immich_api_key": "NM_IMMICH_API_KEY",
+    "ocr_engine": "NM_OCR_ENGINE",
+    "intervall": "NM_INTERVALL",
+}
+
+MASK = "••••"
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def db_path(root=None) -> Path:
+    return Path(root or config.DATA_ROOT) / "noten.db"
+
+
+def connect(root=None) -> sqlite3.Connection:
+    p = db_path(root)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(p, timeout=30)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")
+    con.executescript(SCHEMA)
+    return con
+
+
+def default_settings() -> dict:
+    from notenmanager.ocr_engine import FACH_VORSCHLAEGE
+    return {
+        "ollama_url": config.OLLAMA_URL,
+        "model": config.MODEL,
+        "immich_url": config.IMMICH_URL,
+        "immich_api_key": config.IMMICH_API_KEY,
+        "ocr_engine": config.OCR_ENGINE,
+        "intervall": "10",
+        "faecher": json.dumps(list(FACH_VORSCHLAEGE), ensure_ascii=False),
+    }
+
+
+def load_settings(con: sqlite3.Connection) -> dict:
+    s = default_settings()
+    for key, env in ENV_MAP.items():
+        if os.environ.get(env):
+            s[key] = os.environ[env]
+    for row in con.execute("SELECT key, value FROM settings"):
+        s[row["key"]] = row["value"]
+    try:
+        s["faecher"] = json.loads(s["faecher"])
+        if not isinstance(s["faecher"], list) or not s["faecher"]:
+            raise ValueError
+    except (ValueError, TypeError, json.JSONDecodeError):
+        s["faecher"] = json.loads(default_settings()["faecher"])
+    try:
+        s["intervall"] = int(s.get("intervall") or 10)
+    except (TypeError, ValueError):
+        s["intervall"] = 10
+    return s
+
+
+def save_settings(con: sqlite3.Connection, partial: dict) -> dict:
+    for key, value in partial.items():
+        if key not in default_settings():
+            continue
+        if key == "immich_api_key" and value in ("", None, MASK):
+            continue
+        if key == "faecher" and isinstance(value, list):
+            value = json.dumps(value, ensure_ascii=False)
+        con.execute(
+            "INSERT INTO settings(key, value) VALUES(?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (key, str(value)))
+    con.commit()
+    return load_settings(con)
+
+
+def masked_settings(con: sqlite3.Connection) -> dict:
+    s = load_settings(con)
+    if s.get("immich_api_key"):
+        s["immich_api_key"] = MASK
+    return s
+
+
+def insert_document(con, *, doc_id, hash, dateipfad, status="eingang") -> None:
+    now = _now()
+    con.execute(
+        "INSERT INTO documents(id, hash, status, dateipfad, created_at, updated_at) "
+        "VALUES(?, ?, ?, ?, ?, ?)",
+        (doc_id, hash, status, dateipfad, now, now))
+    con.commit()
+
+
+def hash_exists(con, hash_value) -> bool:
+    return con.execute("SELECT 1 FROM documents WHERE hash = ?", (hash_value,)).fetchone() is not None
+
+
+def claim_eingang(con, limit=5) -> list:
+    now = _now()
+    con.execute(
+        "UPDATE documents SET status='wird_verarbeitet', updated_at=? WHERE id IN "
+        "(SELECT id FROM documents WHERE status='eingang' ORDER BY created_at LIMIT ?)",
+        (now, limit))
+    con.commit()
+    return con.execute(
+        "SELECT * FROM documents WHERE status='wird_verarbeitet' ORDER BY created_at"
+    ).fetchall()
+
+
+def finish_document(con, doc_id: str, eintrag: dict, engine: str) -> None:
+    now = _now()
+    con.execute(
+        "UPDATE documents SET status='pruefung', fach=?, datum=?, typ=?, titel=?, noten=?, "
+        "rohtext=?, dateipfad=?, engine=?, fehler='', updated_at=? WHERE id=?",
+        (eintrag.get("fach", ""), eintrag.get("datum", ""), eintrag.get("typ", ""),
+         eintrag.get("titel", ""), ";".join(eintrag.get("noten", [])),
+         str(eintrag.get("rohtext", ""))[:4000], eintrag.get("datei", ""), engine, now, doc_id))
+    con.commit()
+
+
+def update_fields(con, doc_id: str, fach, datum, typ, titel) -> None:
+    con.execute(
+        "UPDATE documents SET fach=?, datum=?, typ=?, titel=?, updated_at=? WHERE id=?",
+        (fach, datum, typ, titel, _now(), doc_id))
+    con.commit()
+
+
+def fail_document(con, doc_id: str, fehler: str) -> None:
+    con.execute(
+        "UPDATE documents SET status='eingang', fehler=?, updated_at=? WHERE id=?",
+        (fehler[:500], _now(), doc_id))
+    con.commit()
+
+
+def get_document(con, doc_id: str):
+    return con.execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone()
+
+
+def list_status(con, status: str) -> list:
+    return con.execute(
+        "SELECT * FROM documents WHERE status = ? ORDER BY created_at", (status,)
+    ).fetchall()
+
+
+def naechstes_pruefung(con):
+    return con.execute(
+        "SELECT * FROM documents WHERE status='pruefung' ORDER BY created_at LIMIT 1"
+    ).fetchone()
+
+
+def count_status(con, status: str) -> int:
+    return con.execute(
+        "SELECT COUNT(*) c FROM documents WHERE status=?", (status,)
+    ).fetchone()["c"]
+
+
+def recent_fehler(con, limit=3) -> list:
+    return [{"datei": r["dateipfad"], "fehler": r["fehler"]} for r in con.execute(
+        "SELECT dateipfad, fehler FROM documents WHERE fehler != '' ORDER BY updated_at DESC LIMIT ?",
+        (limit,))]
+
+
+def mark_ablage(con, doc_id: str, dateipfad: str, eintrag: dict | None = None) -> None:
+    if eintrag is not None:
+        con.execute(
+            "UPDATE documents SET status='ablage', dateipfad=?, fach=?, datum=?, typ=?, titel=?, "
+            "noten=?, fehler='', updated_at=? WHERE id=?",
+            (dateipfad, eintrag.get("fach", ""), eintrag.get("datum", ""), eintrag.get("typ", ""),
+             eintrag.get("titel", ""), ";".join(eintrag.get("noten", [])), _now(), doc_id))
+    else:
+        con.execute(
+            "UPDATE documents SET status='ablage', dateipfad=?, fehler='', updated_at=? WHERE id=?",
+            (dateipfad, _now(), doc_id))
+    con.commit()
+
+
+def delete_document(con, doc_id: str) -> bool:
+    cur = con.execute("DELETE FROM documents WHERE id=?", (doc_id,))
+    con.commit()
+    return cur.rowcount > 0
+
+
+def set_heartbeat(con) -> None:
+    con.execute("INSERT INTO worker_heartbeat(id, ts) VALUES(1, ?) "
+                "ON CONFLICT(id) DO UPDATE SET ts=excluded.ts", (_now(),))
+    con.commit()
+
+
+def worker_alive(con, max_age_seconds=60) -> bool:
+    row = con.execute("SELECT ts FROM worker_heartbeat WHERE id=1").fetchone()
+    if not row:
+        return False
+    try:
+        ts = datetime.fromisoformat(row["ts"])
+    except ValueError:
+        return False
+    return (datetime.now(timezone.utc) - ts).total_seconds() < max_age_seconds
+
+
+def alle_ablage_rows(con) -> list:
+    return [dict(r) for r in con.execute(
+        "SELECT * FROM documents WHERE status='ablage' ORDER BY created_at")]
+
+
+def migrate_legacy(con, root) -> None:
+    root = Path(root)
+    import csv
+    index_csv = root / "Notenmanager" / "index.csv"
+    if index_csv.exists():
+        with open(index_csv, encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if not row.get("dateipfad"):
+                    continue
+                exists = con.execute(
+                    "SELECT 1 FROM documents WHERE dateipfad=?", (row["dateipfad"],)).fetchone()
+                if exists:
+                    continue
+                now = _now()
+                con.execute(
+                    "INSERT INTO documents(id, hash, status, fach, datum, typ, titel, noten, dateipfad, created_at, updated_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (f"legacy_{row.get('nummer', '')}_{row['dateipfad'].split('/')[-1][:8]}", None, "ablage",
+                     row.get("fach", ""), row.get("datum", ""), row.get("typ", ""), row.get("titel", ""),
+                     row.get("noten", ""), row["dateipfad"], now, now))
+        con.commit()
+    pruefung = root / "zur_pruefung"
+    if pruefung.exists():
+        for meta in pruefung.glob("*.json"):
+            try:
+                d = json.loads(meta.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if con.execute("SELECT 1 FROM documents WHERE id=?", (d.get("id", ""),)).fetchone():
+                continue
+            now = _now()
+            con.execute(
+                "INSERT INTO documents(id, hash, status, fach, datum, typ, titel, noten, rohtext, dateipfad, engine, created_at, updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (d.get("id", meta.stem), None, "pruefung", d.get("fach", ""), d.get("datum", ""),
+                 d.get("typ", ""), d.get("titel", ""), ";".join(d.get("noten", [])),
+                 str(d.get("rohtext", "")), d.get("datei", ""), "legacy", now, now))
+        con.commit()

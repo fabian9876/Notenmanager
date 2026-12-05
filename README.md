@@ -39,20 +39,22 @@ pro Fach. Alles läuft in **einem Docker-Container** auf deinem PC. Keine Cloud.
 - ⚙ **Einstellungsseite**: Engines, URLs, Intervall, **eigene Fachliste**, Verbindungstest
 - 🐳 **Ein Container** inkl. Healthcheck; Daten persistent in `./data/`
 
-## Ablauf
+## Architektur
 
 ```
 Fotos (Upload / Android / Immich)
    │
-   ▼
-eingang/          ← Warteschlange
-   │  Watcher + OCR-Engine liest Fach, Datum, Typ, Titel, Noten
-   ▼
-zur_pruefung/     ← Swipe-Karten
-   │  rechts = bestätigen · links = korrigieren
-   ▼
-Notenmanager/<Fach>/<Jahr>/NN_Datum_Typ_Titel.ext  +  index.csv
+   ▼  Datei + DB-Zeile (status=eingang)          ← data/noten.db (SQLite, WAL)
+   │  Worker-Prozess claimt atomar per Transaktion
+   ▼  status=pruefung + OCR-Felder + Rohtext + JPG-Preview
+   │  Swipe: rechts = bestätigen · links = korrigieren
+   ▼  status=ablage → Notenmanager/<Fach>/<Jahr>/NN_...  + index.csv (Export)
 ```
+
+- **SQLite als einzige Wahrheitsquelle** (`data/noten.db`): Dokumente, Settings, Worker-Heartbeat — keine Race-Conditions mehr, Duplikat-Check per UNIQUE(hash), Legacy-Daten (`index.csv`, alte JSONs) werden beim Start migriert
+- **Backend = reine JSON-API** (Flask/Waitress), **Frontend = statische SPA** (`static/`, clientseitiges Routing) — komplett entkoppelt
+- **Worker** als eigener Prozess im Container; Heartbeat in der DB, im Status als „⚠ Worker" sichtbar
+- **Exporte abgeleitet**: `index.csv`, `export/sensoren.json`, CSV-Download werden on-demand aus der DB generiert
 
 ## Installation (Docker, empfohlen)
 
