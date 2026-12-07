@@ -3,8 +3,8 @@
   "short_name": "Noten",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#171009",
-  "theme_color": "#e8710a",
+  "background_color": "#faf5ef",
+  "theme_color": "#faf5ef",
   "description": "Noten, Zeugnisse und Arbeiten per Foto-OCR automatisch einsortieren und per Swipe prüfen.",
   "icons": [
     { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }

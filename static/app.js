@@ -49,7 +49,10 @@ async function statusLaden() {
       ? (s.immich ? "🟢 Immich OCR" : "🔴 Immich aus")
       : (s.ollama_erreichbar ? "🟢 Ollama läuft" : "🔴 Ollama aus");
   $("status").textContent =
-    `${engine}${s.worker_alive ? "" : " · ⚠ Worker"} · offen: ${s.offen} · wartend: ${s.wartend_im_eingang}${s.fehler_gesamt ? ` · ⚠ ${s.fehler_gesamt}` : ""}`;
+    `${engine}${s.worker_alive ? "" : " · ⚠ Worker"}${s.fehler_gesamt ? ` · ⚠ ${s.fehler_gesamt} Fehler` : ""}`;
+  $("statOffen").textContent = s.offen;
+  $("statWartend").textContent = s.wartend_im_eingang;
+  fetch("/api/arbeiten").then((r) => r.json()).then((l) => { $("statArbeiten").textContent = l.length; }).catch(() => {});
 }
 
 /* ---------- Arbeiten-Liste ---------- */

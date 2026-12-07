@@ -37,6 +37,18 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             d["bild"] = f"/media/{d['dateipfad']}"
         return d
 
+    @app.errorhandler(404)
+    def nicht_gefunden(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        return e
+
+    @app.errorhandler(500)
+    def server_fehler(e):
+        if request.path.startswith("/api/"):
+            return jsonify({"ok": False, "fehler": "Serverfehler"}), 500
+        return e
+
     @app.after_request
     def no_cache_static(resp):
         if request.path.startswith("/static/"):

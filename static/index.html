@@ -6,17 +6,24 @@
   <title>Notenmanager</title>
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#e8710a">
+  <meta name="theme-color" content="#faf5ef">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="/static/style.css?v=1.0.0">
+  <link rel="stylesheet" href="/static/style.css?v=2.0.0">
 </head>
 <body>
   <header>
-    <h1 id="appTitle">Notenmanager</h1>
+    <h1 id="appTitle">Noten<span>manager</span></h1>
     <span id="status">lädt …</span>
+    <div class="hero-stats">
+      <div class="stat-chip"><b id="statArbeiten">–</b><small>Arbeiten</small></div>
+      <div class="stat-chip"><b id="statOffen">–</b><small>offen prüfen</small></div>
+      <div class="stat-chip"><b id="statWartend">–</b><small>wartend</small></div>
+    </div>
   </header>
+
+  <button type="button" id="btnNeueArbeit" class="fab" title="Neue Arbeit">＋</button>
 
   <nav class="bottomnav">
     <a href="/" data-route="/" class="active"><span class="bn-ico">📚</span>Arbeiten</a>
@@ -27,7 +34,7 @@
   <main>
     <section class="view" id="view-arbeiten">
       <div class="upload">
-        <button type="button" id="btnNeueArbeit" class="manuell-btn">＋ Neue Arbeit</button>
+        <label style="font-size:0.9rem">Arbeiten werden automatisch erkannt, sobald Fotos hochgeladen oder aus Immich gezogen werden.</label>
         <span id="uploadStatus"></span>
       </div>
       <form id="formNeueArbeit" class="korrektur manuell-form" hidden>
@@ -138,6 +145,6 @@
   </div>
 
   <div id="toasts"></div>
-  <script src="/static/app.js?v=1.0.0"></script>
+  <script src="/static/app.js?v=2.0.0"></script>
 </body>
 </html>
