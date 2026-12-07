@@ -145,13 +145,18 @@ function renderDokument(grid, doc) {
   card.innerHTML = `
     ${doc.bild ? `<img src="${doc.bild}" alt="">` : `<div class="arbeit-placeholder">🗒</div>`}
     <div class="doku-felder">
-      <input data-f="fach" value="${esc(doc.fach || a.fach)}" placeholder="Fach">
-      <input data-f="datum" value="${esc(doc.datum || a.datum)}" placeholder="Datum">
-      <select data-f="typ">${TYPEN.map((t) => `<option ${t === (doc.typ || a.typ) ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <input data-f="titel" value="${esc(doc.titel || a.titel)}" placeholder="Titel">
-      <input data-f="noten" value="${(doc.noten || []).join(", ")}" placeholder="Note">
+      <div class="chips" style="margin-top:8px">
+        <span class="chip"><b>Fach</b>${esc(doc.fach || a.fach || "–")}</span>
+        <span class="chip"><b>Datum</b>${esc(doc.datum || a.datum || "–")}</span>
+        <span class="chip"><b>Typ</b>${esc(doc.typ || a.typ || "–")}</span>
+      </div>
+      <input type="hidden" data-f="fach" value="${esc(doc.fach || a.fach)}">
+      <input type="hidden" data-f="datum" value="${esc(doc.datum || a.datum)}">
+      <input type="hidden" data-f="typ" value="${esc(doc.typ || a.typ)}">
+      <input data-f="titel" value="${esc(doc.titel || "")}" placeholder="Bereich / Seite (z. B. Grammatik, Vokabeln, S. 2)">
+      <input data-f="noten" value="${(doc.noten || []).join(", ")}" placeholder="Note (z. B. 2)">
     </div>
-    <div class="doku-hint">aus der Arbeit vorbefüllt — bei Bedarf anpassen</div>
+    <div class="doku-hint">Fach/Datum/Typ kommen aus der Arbeit — pro Foto nur Bereich + Note</div>
     ${doc.rohtext ? `<details class="rohtext"><summary>Erkannter Text</summary><pre>${doc.rohtext}</pre></details>` : ""}
     <div class="doku-actions">
       ${offen ? `<button type="button" class="btn-ok">✔ Übernehmen</button>` : ""}
@@ -469,4 +474,10 @@ async function checkOnboarding() {
 /* ---------- Start ---------- */
 route();
 checkOnboarding();
-setInterval(statusLaden, 10000);
+setInterval(() => {
+  statusLaden();
+  const sicht = document.querySelector(".view:not([hidden])");
+  if (sicht?.id === "view-uebersicht") ladeUebersicht();
+  if (sicht?.id === "view-arbeiten") ladeArbeiten();
+  if (sicht?.id === "view-arbeit" && aktuelleArbeit) ladeArbeit(aktuelleArbeit);
+}, 10000);

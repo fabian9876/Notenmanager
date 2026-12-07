@@ -100,7 +100,8 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     @app.post("/api/arbeiten")
     def arbeit_create():
         d = request.get_json(silent=True) or {}
-        a = db.create_arbeit(con, d.get("fach", ""), d.get("datum", ""), d.get("typ", ""), d.get("titel", ""))
+        a = db.create_arbeit(con, d.get("fach", ""), ollama_client.normalisiere_datum(d.get("datum", "")),
+                              d.get("typ", ""), d.get("titel", ""))
         return jsonify({"ok": True, "arbeit": dict(a)})
 
     @app.get("/api/arbeiten/<arbeit_id>")
@@ -113,7 +114,8 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     @app.post("/api/arbeiten/<arbeit_id>")
     def arbeit_update(arbeit_id):
         d = request.get_json(silent=True) or {}
-        db.update_arbeit(con, arbeit_id, d.get("fach", ""), d.get("datum", ""), d.get("typ", ""), d.get("titel", ""))
+        db.update_arbeit(con, arbeit_id, d.get("fach", ""), ollama_client.normalisiere_datum(d.get("datum", "")),
+                          d.get("typ", ""), d.get("titel", ""))
         return jsonify({"ok": True})
 
     @app.delete("/api/arbeiten/<arbeit_id>")
@@ -168,8 +170,8 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             noten = ";".join(noten)
         con.execute(
             "UPDATE documents SET fach=?, datum=?, typ=?, titel=?, noten=?, updated_at=? WHERE id=?",
-            (d.get("fach", row["fach"]), d.get("datum", row["datum"]), d.get("typ", row["typ"]),
-             d.get("titel", row["titel"]), noten, db._now(), doc_id))
+            (d.get("fach", row["fach"]), ollama_client.normalisiere_datum(d.get("datum", row["datum"])),
+             d.get("typ", row["typ"]), d.get("titel", row["titel"]), noten, db._now(), doc_id))
         con.commit()
         return jsonify({"ok": True, "dokument": _doc_dict(db.get_document(con, doc_id))})
 

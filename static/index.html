@@ -40,7 +40,7 @@
       </div>
       <form id="formNeueArbeit" class="korrektur manuell-form" hidden>
         <input id="na-fach" placeholder="Fach (z. B. Mathe)" required>
-        <input id="na-datum" placeholder="Datum (YYYY-MM-DD)">
+        <input id="na-datum" placeholder="12.12.2025" inputmode="numeric" pattern="[0-9.]{6,10}">
         <select id="na-typ"></select>
         <input id="na-titel" placeholder="Titel (z. B. KA Nr. 3)" required>
         <button type="submit">Arbeit anlegen</button>
@@ -53,7 +53,7 @@
       <button type="button" id="btnZurueck" class="manuell-btn" style="margin-bottom:12px">← Zurück</button>
       <form id="formArbeit" class="korrektur manuell-form">
         <input id="ar-fach" placeholder="Fach">
-        <input id="ar-datum" placeholder="Datum (YYYY-MM-DD)">
+        <input id="ar-datum" placeholder="12.12.2025" inputmode="numeric" pattern="[0-9.]{6,10}">
         <select id="ar-typ"></select>
         <input id="ar-titel" placeholder="Titel">
         <div style="display:flex;gap:8px">

@@ -57,6 +57,11 @@ def _datum_parsen(text: str) -> str:
     return ""
 
 
+def normalisiere_datum(wert) -> str:
+    """Akzeptiert ISO (YYYY-MM-DD) und deutsch (TT.MM.JJJJ) — gibt ISO zurück."""
+    return _datum_parsen(str(wert or ""))
+
+
 def normalisiere_eintrag(rohdaten: dict, erlaubte_typen) -> dict:
     rohdaten = rohdaten if isinstance(rohdaten, dict) else {}
 

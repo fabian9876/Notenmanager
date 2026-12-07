@@ -93,6 +93,7 @@ def manual_note(root: Path, arbeit_id: str, titel: str, noten, fach="", datum=""
     eintrag = ollama_client.normalisiere_eintrag(
         {"fach": fach or a["fach"], "datum": datum or a["datum"], "typ": a["typ"] or "Notiz",
          "titel": titel or "Notiz", "noten": noten}, config.TYPEN)
+    eintrag["datum"] = ollama_client.normalisiere_datum(eintrag["datum"])
     doc_id = uuid.uuid4().hex[:12]
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, dir=root, encoding="utf-8") as tf:
         tf.write(f"{eintrag['titel']}\nFach: {eintrag['fach']}\nDatum: {eintrag['datum'] or 'unbekannt'}\n"

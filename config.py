@@ -18,6 +18,7 @@ IMMICH_API_KEY = ""
 OCR_ENGINE = "ollama"
 IMMICH_STATE = DATA_ROOT / "immich_state.json"
 
-ERLAUBTE_ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"}
+ERLAUBTE_ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".pdf",
+                      ".tif", ".tiff", ".bmp", ".gif"}
 
 TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"]
