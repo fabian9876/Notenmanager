@@ -84,7 +84,35 @@ async function ladeArbeiten() {
   }
 }
 
-$("btnNeueArbeit").onclick = () => { $("formNeueArbeit").hidden = !$("formNeueArbeit").hidden; };
+/* Globales ＋-Popup auf jeder Seite */
+function openModal(title, bodyEl) {
+  $("modalTitle").textContent = title;
+  const mb = $("modalBody");
+  mb.innerHTML = "";
+  if (bodyEl) mb.appendChild(bodyEl);
+  $("modalOverlay").hidden = false;
+}
+function closeModal() { $("modalOverlay").hidden = true; }
+$("modalClose").onclick = closeModal;
+$("modalOverlay").addEventListener("click", (e) => { if (e.target === $("modalOverlay")) closeModal(); });
+
+$("btnFab").onclick = () => {
+  const sicht = document.querySelector(".view:not([hidden])");
+  if (sicht?.id === "view-arbeit") {
+    openModal("Hinzufügen", null);
+    const mb = $("modalBody");
+    mb.innerHTML = `<div class="action-col">
+      <button type="button" class="action-btn" id="actFotos">📷 Fotos hinzufügen</button>
+      <button type="button" class="action-btn" id="actNotiz">✍️ Notiz eintragen</button>
+    </div>`;
+    $("actFotos").onclick = () => { closeModal(); $("arFotos").click(); };
+    $("actNotiz").onclick = () => { closeModal(); $("formNotiz").hidden = false; $("no-noten").focus(); };
+  } else {
+    openModal("Neue Arbeit", $("formNeueArbeit"));
+    $("formNeueArbeit").hidden = false;
+    $("na-fach").focus();
+  }
+};
 for (const sel of [$("na-typ"), $("ar-typ")]) {
   TYPEN.forEach((t) => { const o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
 }
@@ -98,7 +126,8 @@ $("formNeueArbeit").onsubmit = async (e) => {
   const d = await r.json();
   if (d.ok) {
     toast("Arbeit angelegt");
-    $("formNeueArbeit").reset(); $("formNeueArbeit").hidden = true;
+    $("formNeueArbeit").reset();
+    closeModal();
     history.pushState({}, "", `/arbeiten/${d.arbeit.id}`); route();
   } else toast("Fehler", true);
 };

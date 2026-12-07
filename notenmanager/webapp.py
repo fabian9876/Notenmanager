@@ -63,6 +63,12 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     def spa(**kwargs):
         return send_file(static_dir / "index.html")
 
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        resp = send_from_directory(static_dir, "manifest.webmanifest")
+        resp.headers["Content-Type"] = "application/manifest+json"
+        return resp
+
     @app.get("/media/<path:pfad>")
     def media(pfad):
         p = (data_root / pfad).resolve()

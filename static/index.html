@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Notenmanager</title>
-  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#faf5ef">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="/static/style.css?v=2.2.0">
+  <link rel="stylesheet" href="/static/style.css?v=2.2.1">
 </head>
 <body>
   <header>
@@ -23,7 +23,14 @@
     </div>
   </header>
 
-  <button type="button" id="btnNeueArbeit" class="fab" title="Neue Arbeit">＋</button>
+  <button type="button" id="btnFab" class="fab" title="Neu">＋</button>
+
+  <div id="modalOverlay" class="modal-overlay" hidden>
+    <div class="modal-card">
+      <div class="modal-head"><b id="modalTitle">Neu</b><button type="button" id="modalClose" class="chip-x">✕</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
 
   <nav class="bottomnav">
     <a href="/" data-route="/" class="active"><span class="bn-ico">📚</span>Arbeiten</a>
@@ -155,6 +162,6 @@
   </div>
 
   <div id="toasts"></div>
-  <script src="/static/app.js?v=2.2.0"></script>
+  <script src="/static/app.js?v=2.2.1"></script>
 </body>
 </html>

@@ -254,3 +254,26 @@ main {
 .fach-add { display: flex; gap: 8px; margin-top: 10px; }
 .fach-add input { flex: 1; }
 .fach-add button { width: 46px; border-radius: var(--r-md); border: none; background: var(--primary); color: #fff; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+
+/* Globales Modal / FAB-Popup */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(33, 26, 18, 0.4); backdrop-filter: blur(4px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+@media (min-width: 640px) { .modal-overlay { align-items: center; } }
+.modal-card {
+  width: 100%; max-width: 480px; background: var(--surface);
+  border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow-lg); animation: rise 0.25s cubic-bezier(0.2,0.8,0.2,1);
+}
+@media (min-width: 640px) { .modal-card { border-radius: var(--r-xl); margin-bottom: 40px; } }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.modal-head b { font-size: 1.15rem; }
+.action-col { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.action-btn {
+  width: 100%; text-align: left; padding: 16px; border-radius: var(--r-lg);
+  border: 1px solid var(--line); background: var(--bg); font-size: 1rem; font-weight: 700;
+  cursor: pointer; font-family: inherit; color: var(--text);
+}
+.action-btn:active { transform: scale(0.98); }

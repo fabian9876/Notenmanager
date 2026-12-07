@@ -1,6 +1,6 @@
 # 📚 Notenmanager
 
-![Release](https://img.shields.io/badge/release-v2.2.0-e8710a)
+![Release](https://img.shields.io/badge/release-v2.2.1-e8710a)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
 ![ARM](https://img.shields.io/badge/Raspberry%20Pi-arm64-success)

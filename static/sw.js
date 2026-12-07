@@ -1,4 +1,4 @@
-const VERSION = "v2.1.0";
+const VERSION = "v2.2.1";
 
 self.addEventListener("install", (e) => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -9,8 +9,9 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (url.pathname.startsWith("/api/") || e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  // API und Seiten immer frisch aus dem Netzwerk — nie cachen
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/export/") || e.request.mode === "navigate") {
+    e.respondWith(fetch(e.request));
     return;
   }
   e.respondWith(

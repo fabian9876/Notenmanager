@@ -1,12 +1,17 @@
 {
   "name": "Notenmanager",
   "short_name": "Noten",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#faf5ef",
-  "theme_color": "#faf5ef",
-  "description": "Noten, Zeugnisse und Arbeiten per Foto-OCR automatisch einsortieren und per Swipe prüfen.",
+  "background_color": "#f6f4f1",
+  "theme_color": "#f6f4f1",
+  "description": "Noten, Zeugnisse und Arbeiten per Foto automatisch einsortieren und am Handy prüfen.",
   "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
