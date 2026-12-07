@@ -383,6 +383,11 @@ $("formSettings").onsubmit = async (e) => {
   $("msg").textContent = r.ok ? "Gespeichert." : "Fehler beim Speichern.";
 };
 
+$("btnSetupNeu").onclick = async () => {
+  await post("/api/einstellungen", { onboarding_done: "0" });
+  location.reload();
+};
+
 $("btnTest").onclick = async () => {
   const t = await (await fetch("/api/einstellungen/test")).json();
   $("msg").textContent =
