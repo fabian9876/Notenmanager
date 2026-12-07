@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+window.addEventListener("error", (e) => toast("JS-Fehler: " + e.message, true));
+window.addEventListener("unhandledrejection", (e) => toast("Fehler: " + (e.reason?.message || e.reason), true));
 const post = (url, data) => fetch(url, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
 });

@@ -37,6 +37,12 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             d["bild"] = f"/media/{d['dateipfad']}"
         return d
 
+    @app.after_request
+    def no_cache_static(resp):
+        if request.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return resp
+
     @app.get("/")
     @app.get("/arbeiten")
     @app.get("/arbeiten/<arbeit_id>")
