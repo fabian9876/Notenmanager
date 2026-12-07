@@ -11,6 +11,35 @@ nummeriert nach Fach/Jahr/Datum in Ordner einsortieren — und per **Swipe-App**
 (**rechts = richtig, links = korrigieren**). Dazu eine Übersichtsseite mit Notendurchschnitt
 pro Fach. Alles läuft in **einem Docker-Container** auf deinem PC. Keine Cloud.
 
+## Betrieb auf dem Raspberry Pi (24/7-Server)
+
+Der Container läuft arch-unabhängig auch auf dem Pi (arm64):
+
+```bash
+# 1. Docker auf dem Pi installieren (Raspberry Pi OS)
+sudo apt update && sudo apt install -y docker.io docker-compose-plugin
+sudo usermod -aG docker pi
+newgrp docker
+
+# 2. Repo klonen & starten
+cd ~ && git clone https://github.com/fabian9876/Notenmanager.git
+cd Notenmanager
+docker compose up -d --build
+```
+
+- Zugriff im WLAN: `http://<PI-IP>:5000` (Pi-IP z. B. über Router oder `hostname -I`)
+- **Autostart nach Reboot** (systemd):
+  ```bash
+  sudo cp deploy/pi-notenmanager.service /etc/systemd/system/
+  sudo systemctl enable --now notenmanager
+  ```
+- **Performance auf dem Pi**: OCR-Maximalbreite drosseln (schneller, weniger RAM):
+  in `compose.yaml` ergänzen: `NM_OCR_MAX_WIDTH: "1200"`
+- **Immich auf demselben Pi**: Engine „Immich" + URL `http://host.docker.internal:2283` (oder `http://<PI-IP>:2283`)
+- **Backup**: regelmäßig sichern — `tar czf notenmanager-backup.tgz data/`
+  (cron: `0 3 * * * tar czf /home/pi/backups/noten-$(date +\%F).tgz -C /home/pi/Notenmanager data/`)
+- Daten liegen in `./data/` — bei SD-Karte optional auf USB-Stick auslagern (symlink)
+
 ## Als App aufs Handy
 
 Die Web-App ist eine **PWA**: Im mobilen Browser `http://<PC-IP>:5000` öffnen →

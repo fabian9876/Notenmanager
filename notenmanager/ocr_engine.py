@@ -33,13 +33,22 @@ def ist_verfuegbar() -> bool:
     return shutil.which("tesseract") is not None
 
 
+def _max_breite() -> int:
+    import os
+    try:
+        return max(800, int(os.environ.get("NM_OCR_MAX_WIDTH", "1600")))
+    except ValueError:
+        return 1600
+
+
 def _vorverarbeite(bild_pfad):
     from PIL import Image, ImageOps
     im = Image.open(bild_pfad).convert("L")
     im = ImageOps.autocontrast(im)
-    if im.width < 1600:
-        faktor = 1600 / im.width
-        im = im.resize((1600, int(im.height * faktor)), Image.LANCZOS)
+    ziel = _max_breite()
+    if im.width < ziel:
+        faktor = ziel / im.width
+        im = im.resize((ziel, int(im.height * faktor)), Image.LANCZOS)
     return im
 
 
