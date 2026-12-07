@@ -21,12 +21,22 @@ CREATE TABLE IF NOT EXISTS documents (
   engine TEXT NOT NULL DEFAULT '',
   fehler TEXT NOT NULL DEFAULT '',
   attempts INTEGER NOT NULL DEFAULT 0,
+  arbeit_id TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_documents_status ON documents(status);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS worker_heartbeat (id INTEGER PRIMARY KEY CHECK (id = 1), ts TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS arbeiten (
+  id TEXT PRIMARY KEY,
+  fach TEXT NOT NULL DEFAULT '',
+  datum TEXT NOT NULL DEFAULT '',
+  typ TEXT NOT NULL DEFAULT '',
+  titel TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS worker_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts TEXT NOT NULL, verarbeitet INTEGER NOT NULL, fehler INTEGER NOT NULL, wartend INTEGER NOT NULL
@@ -61,9 +71,10 @@ def connect(root=None) -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
     cols = {r["name"] for r in con.execute("PRAGMA table_info(documents)")}
-    if "attempts" not in cols:
-        con.execute("ALTER TABLE documents ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
-        con.commit()
+    for col, decl in [("attempts", "INTEGER NOT NULL DEFAULT 0"), ("arbeit_id", "TEXT NOT NULL DEFAULT ''")]:
+        if col not in cols:
+            con.execute(f"ALTER TABLE documents ADD COLUMN {col} {decl}")
+    con.commit()
     return con
 
 
@@ -124,12 +135,12 @@ def masked_settings(con: sqlite3.Connection) -> dict:
     return s
 
 
-def insert_document(con, *, doc_id, hash, dateipfad, status="eingang") -> None:
+def insert_document(con, *, doc_id, hash, dateipfad, status="eingang", arbeit_id="") -> None:
     now = _now()
     con.execute(
-        "INSERT INTO documents(id, hash, status, dateipfad, created_at, updated_at) "
-        "VALUES(?, ?, ?, ?, ?, ?)",
-        (doc_id, hash, status, dateipfad, now, now))
+        "INSERT INTO documents(id, hash, status, dateipfad, arbeit_id, created_at, updated_at) "
+        "VALUES(?, ?, ?, ?, ?, ?, ?)",
+        (doc_id, hash, status, dateipfad, arbeit_id, now, now))
     con.commit()
 
 
@@ -226,6 +237,56 @@ def delete_document(con, doc_id: str) -> bool:
     cur = con.execute("DELETE FROM documents WHERE id=?", (doc_id,))
     con.commit()
     return cur.rowcount > 0
+
+
+def create_arbeit(con, fach="", datum="", typ="", titel="") -> dict:
+    import uuid
+    aid = uuid.uuid4().hex[:12]
+    now = _now()
+    con.execute(
+        "INSERT INTO arbeiten(id, fach, datum, typ, titel, created_at, updated_at) VALUES(?,?,?,?,?,?,?)",
+        (aid, fach, datum, typ, titel, now, now))
+    con.commit()
+    return get_arbeit(con, aid)
+
+
+def get_arbeit(con, arbeit_id: str):
+    return con.execute("SELECT * FROM arbeiten WHERE id=?", (arbeit_id,)).fetchone()
+
+
+def update_arbeit(con, arbeit_id: str, fach, datum, typ, titel) -> None:
+    con.execute("UPDATE arbeiten SET fach=?, datum=?, typ=?, titel=?, updated_at=? WHERE id=?",
+                (fach, datum, typ, titel, _now(), arbeit_id))
+    con.commit()
+
+
+def list_arbeiten(con) -> list:
+    from notenmanager import stats
+    out = []
+    for a in con.execute("SELECT * FROM arbeiten ORDER BY created_at DESC").fetchall():
+        docs = con.execute("SELECT * FROM documents WHERE arbeit_id=? ORDER BY created_at", (a["id"],)).fetchall()
+        noten = []
+        for d in docs:
+            noten.extend(stats.noten_zahl(d["noten"]))
+        thumb = next((d for d in docs if d["dateipfad"]), None)
+        out.append({**dict(a), "anzahl": len(docs),
+                    "durchschnitt": round(sum(noten) / len(noten), 2) if noten else None,
+                    "thumb": f"/media/{thumb['dateipfad']}" if thumb else None,
+                    "offen": sum(1 for d in docs if d["status"] == "pruefung")})
+    return out
+
+
+def delete_arbeit(con, arbeit_id: str) -> int:
+    cur = con.execute("DELETE FROM documents WHERE arbeit_id=?", (arbeit_id,))
+    n = cur.rowcount
+    con.execute("DELETE FROM arbeiten WHERE id=?", (arbeit_id,))
+    con.commit()
+    return n
+
+
+def dokumente_der_arbeit(con, arbeit_id: str) -> list:
+    return [dict(r) for r in con.execute(
+        "SELECT * FROM documents WHERE arbeit_id=? ORDER BY created_at", (arbeit_id,))]
 
 
 def log_run(con, verarbeitet: int, fehler: int, wartend: int) -> None:

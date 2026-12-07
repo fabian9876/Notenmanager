@@ -11,267 +11,189 @@ function toast(msg, err = false) {
   setTimeout(() => t.remove(), 3500);
 }
 
-let aktueller = null;
-let uploadQueue = [];
-let uebersichtAlle = [];
+const TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"];
 
 /* ---------- Router ---------- */
-const ROUTES = { "/": "view-pruefen", "/pruefen": "view-pruefen", "/uebersicht": "view-uebersicht", "/einstellungen": "view-einstellungen" };
+let aktuelleArbeit = null;
 
 function route() {
   const p = location.pathname;
-  const view = ROUTES[p] || "view-pruefen";
-  document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== view));
+  document.querySelectorAll(".view").forEach((v) => (v.hidden = true));
+  let view = "view-arbeiten";
+  if (p === "/uebersicht") view = "view-uebersicht";
+  else if (p === "/einstellungen") view = "view-einstellungen";
+  else if (p.startsWith("/arbeiten/")) view = "view-arbeit";
+  $(view).hidden = false;
   document.querySelectorAll(".bottomnav a").forEach((a) =>
-    a.classList.toggle("active", a.dataset.route === (p === "/pruefen" ? "/" : p)));
-  if (view === "view-pruefen") { naechstenLaden(); statusLaden(); }
+    a.classList.toggle("active", a.dataset.route === (p.startsWith("/arbeiten") ? "/" : p)));
+  if (view === "view-arbeiten") ladeArbeiten();
+  if (view === "view-arbeit") ladeArbeit(p.split("/arbeiten/")[1]);
   if (view === "view-uebersicht") ladeUebersicht();
   if (view === "view-einstellungen") ladeSettings();
+  statusLaden();
 }
 document.querySelectorAll(".bottomnav a").forEach((a) =>
   a.addEventListener("click", (e) => { e.preventDefault(); history.pushState({}, "", a.getAttribute("href")); route(); }));
+$("btnZurueck").addEventListener("click", () => { history.pushState({}, "", "/"); route(); });
 window.addEventListener("popstate", route);
 
-/* ---------- Setup-Assistent (Pixel-Style, vollflächig) ---------- */
-const setupState = { step: 0, engine: "tesseract" };
-const FACH_DEFAULT = "Mathematik, Deutsch, Englisch, Französisch, Latein, Biologie, Chemie, Physik, Informatik, Geschichte, Geografie, Politik, Ethik, Religion, Kunst, Musik, Sport, Wirtschaft";
-
-function setupSlide(html) {
-  const body = $("setupBody");
-  body.innerHTML = `<div class="setup-slide">${html}</div>`;
-  const total = 4;
-  $("setupBar").style.width = `${((setupState.step + 1) / total) * 100}%`;
-  $("setupBack").disabled = setupState.step === 0;
-}
-
-function renderSetup() {
-  const s = setupState.step;
-  if (s === 0) {
-    setupSlide(`<div class="setup-hero">📚</div>
-      <h2>Willkommen beim Notenmanager</h2>
-      <p class="sub">Fotos von Noten automatisch erkennen, prüfen und einsortieren — alles lokal auf deinem Gerät. Richtet sich in einer Minute ein.</p>`);
-    $("setupNext").textContent = "Los geht's →";
-  } else if (s === 1) {
-    const opts = [
-      ["immich", "📸", "Immich ML-OCR", "Nutzt deinen Immich-Server — beste Erkennung"],
-      ["tesseract", "🐳", "Tesseract (lokal)", "Läuft komplett in diesem Container, keine externen Dienste"],
-      ["ollama", "🦙", "Ollama Vision", "Externes Vision-Modell auf deinem PC"],
-    ];
-    setupSlide(`<h2>Wie sollen Fotos erkannt werden?</h2><p class="sub">Wähle die OCR-Engine:</p>` +
-      opts.map(([v, ico, b, sm]) =>
-        `<button type="button" class="setup-option ${setupState.engine === v ? "sel" : ""}" data-engine="${v}">
-           <span class="ico">${ico}</span><span><b>${b}</b><small>${sm}</small></span></button>`).join(""));
-    document.querySelectorAll(".setup-option").forEach((b) =>
-      b.onclick = () => { setupState.engine = b.dataset.engine;
-        document.querySelectorAll(".setup-option").forEach((x) => x.classList.toggle("sel", x === b)); });
-    $("setupNext").textContent = "Weiter →";
-  } else if (s === 2) {
-    setupSlide(`<h2>Dienste verbinden</h2><p class="sub">Optional — leer lassen zum Überspringen:</p>
-      <label>Immich-Server (bei Immich-Engine)<input id="s-immich" type="text" placeholder="http://192.168.1.20:2283"></label>
-      <label>Immich-API-Key<input id="s-key" type="password" placeholder="x-api-key …"></label>
-      <label>Ollama-URL (bei Ollama-Engine)<input id="s-ollama" type="text" placeholder="http://192.168.1.20:11434"></label>`);
-    $("setupNext").textContent = "Weiter →";
-  } else if (s === 3) {
-    setupSlide(`<h2>Deine Fächer</h2><p class="sub">Kommagetrennt — die OCR erkennt daraus das Fach:</p>
-      <label>Fächer<input id="s-faecher" type="text" value="${FACH_DEFAULT}"></label>`);
-    $("setupNext").textContent = "Fertig 🎉";
-  }
-}
-
-async function closeSetup(finished) {
-  try {
-  if (finished) {
-    const d = {};
-    d.ocr_engine = setupState.engine;
-    if ($("s-immich")) d.immich_url = $("s-immich").value.trim();
-    if ($("s-key")) d.immich_api_key = $("s-key").value.trim();
-    if ($("s-ollama")) d.ollama_url = $("s-ollama").value.trim();
-    if ($("s-faecher")) d.faecher = $("s-faecher").value.split(",").map((f) => f.trim()).filter(Boolean);
-    await post("/api/einstellungen", { ...d, onboarding_done: "1" });
-  } else {
-    await post("/api/einstellungen", { onboarding_done: "1" }).catch(() => {});
-  }
-  } finally {
-    $("setupOverlay").hidden = true;
-  }
-  toast(finished ? "Alles eingerichtet! 🎉" : "Setup übersprungen — jederzeit in den Einstellungen");
-  statusLaden();
-}
-
-$("setupNext").onclick = async () => {
-  if (setupState.step < 3) { setupState.step++; renderSetup(); }
-  else {
-    setupSlide(`<div class="setup-success"><div class="check">✓</div>
-      <h2>Alles bereit!</h2><p class="sub">Der Notenmanager ist eingerichtet. Viel Spaß!</p></div>`);
-    $("setupNext").style.visibility = "hidden";
-    $("setupBar").style.width = "100%";
-    setTimeout(() => closeSetup(true), 1400);
-  }
-};
-$("setupBack").onclick = () => { if (setupState.step > 0) { setupState.step--; renderSetup(); } };
-$("setupClose").onclick = () => closeSetup(false);
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("setupOverlay").hidden) closeSetup(false);
-});
-
-async function checkOnboarding() {
-  const s = await (await fetch("/api/einstellungen")).json();
-  if (s.onboarding_done !== "1") {
-    setupState.step = 0;
-    $("setupOverlay").hidden = false;
-    renderSetup();
-  }
-  const st = await (await fetch("/api/status")).json();
-  $("versionLine").textContent = "Notenmanager v" + (st.version || "?");
-}
-
-/* ---------- Prüfen ---------- */
+/* ---------- Status ---------- */
 async function statusLaden() {
   const s = await (await fetch("/api/status")).json();
   const engine = s.engine === "tesseract"
-    ? (s.ocr_bereit ? "🟢 OCR (Tesseract) bereit" : "🔴 Tesseract fehlt")
+    ? (s.ocr_bereit ? "🟢 OCR bereit" : "🔴 Tesseract fehlt")
     : s.engine === "immich"
-      ? (s.immich ? "🟢 Immich OCR" : "🔴 Immich nicht erreichbar")
+      ? (s.immich ? "🟢 Immich OCR" : "🔴 Immich aus")
       : (s.ollama_erreichbar ? "🟢 Ollama läuft" : "🔴 Ollama aus");
   $("status").textContent =
-    `${engine}${s.worker_alive ? "" : " · ⚠ Worker"} · offen: ${s.offen} · wartend: ${s.wartend_im_eingang}`;
-  const f = (s.watcher_fehler || [])[0];
-  if (f) {
-    $("uploadStatus").textContent = `⚠ ${f.datei}: ${f.fehler}`;
-    $("uploadStatus").style.color = "#ffb4ab";
+    `${engine}${s.worker_alive ? "" : " · ⚠ Worker"} · offen: ${s.offen} · wartend: ${s.wartend_im_eingang}${s.fehler_gesamt ? ` · ⚠ ${s.fehler_gesamt}` : ""}`;
+}
+
+/* ---------- Arbeiten-Liste ---------- */
+async function ladeArbeiten() {
+  const list = await (await fetch("/api/arbeiten")).json();
+  const grid = $("arbeitenGrid");
+  grid.innerHTML = "";
+  $("leerArbeiten").hidden = list.length > 0;
+  for (const a of list) {
+    const card = document.createElement("div");
+    card.className = "arbeit-card karte";
+    const schnitt = a.durchschnitt != null ? ` · Ø ${a.durchschnitt.toFixed(2)}` : "";
+    card.innerHTML = `
+      ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<div class="arbeit-placeholder">🗒</div>`}
+      <div class="arbeit-meta">
+        <b>${a.titel || "Ohne Titel"}</b>
+        <span class="chip"><b>Fach</b>${a.fach || "–"}</span>
+        <span class="chip"><b>Datum</b>${a.datum || "–"}</span>
+        <span class="chip"><b>Typ</b>${a.typ || "–"}</span>
+        <span class="chip noten"><b>${a.anzahl} Foto(s)${a.offen ? ` · ${a.offen} offen` : ""}${schnitt}</b></span>
+      </div>`;
+    card.style.cursor = "pointer";
+    card.onclick = () => { history.pushState({}, "", `/arbeiten/${a.id}`); route(); };
+    grid.appendChild(card);
   }
 }
 
-async function naechstenLaden() {
-  const d = await (await fetch("/api/naechster")).json();
-  if (d.leer) {
-    $("karte").hidden = true; $("leer").hidden = false;
-    $(".Knoepfe").style.display = "none";
-    return;
-  }
-  aktueller = d;
-  $("karte").hidden = false; $("leer").hidden = true;
-  $(".Knoepfe").style.display = "flex";
-  $("bild").src = "/bilder/" + d.datei;
-  $("fach").textContent = d.fach || "?";
-  $("datum").textContent = d.datum || "?";
-  $("typ").textContent = d.typ || "?";
-  $("titel").textContent = d.titel || "?";
-  $("noten").textContent = (d.noten || []).join(", ") || "–";
-  $("rohtext").textContent = d.rohtext || "(kein Text erkannt)";
-  $("korrektur").hidden = true;
+$("btnNeueArbeit").onclick = () => { $("formNeueArbeit").hidden = !$("formNeueArbeit").hidden; };
+for (const sel of [$("na-typ"), $("ar-typ")]) {
+  TYPEN.forEach((t) => { const o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
 }
-
-const karte = $("karte");
-let startX = null, startY = null;
-karte.addEventListener("pointerdown", (e) => { startX = e.clientX; startY = e.clientY; karte.setPointerCapture(e.pointerId); });
-karte.addEventListener("pointermove", (e) => {
-  if (startX === null) return;
-  const dx = e.clientX - startX, dy = e.clientY - startY;
-  karte.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 12}deg)`;
-});
-karte.addEventListener("pointerup", (e) => {
-  if (startX === null) return;
-  const dx = e.clientX - startX;
-  karte.style.transform = "";
-  startX = null;
-  if (dx > 120) swipe("rechts");
-  else if (dx < -120) swipe("links");
-});
-
-async function swipe(richtung) {
-  if (!aktueller) return;
-  if (richtung === "rechts") {
-    await post("/api/bestaetigen", { id: aktueller.id });
-  } else {
-    $("korrektur").hidden = false;
-    $("k-fach").value = aktueller.fach;
-    $("k-datum").value = aktueller.datum;
-    $("k-typ").value = aktueller.typ;
-    $("k-titel").value = aktueller.titel;
-    return;
-  }
-  naechstenLaden(); statusLaden();
-}
-
-$("btn-rechts").onclick = () => swipe("rechts");
-$("btn-links").onclick = () => { $("korrektur").hidden = !$("korrektur").hidden; };
-$("btn-erneut").onclick = async () => {
-  if (!aktueller) return;
-  await post("/api/erneut", { id: aktueller.id });
-  naechstenLaden(); statusLaden();
-};
-
-$("korrektur").onsubmit = async (e) => {
+$("na-typ").value = "Klassenarbeit";
+$("formNeueArbeit").onsubmit = async (e) => {
   e.preventDefault();
-  const r = await post("/api/korrigieren", {
-    id: aktueller.id, fach: $("k-fach").value, datum: $("k-datum").value,
-    typ: $("k-typ").value, titel: $("k-titel").value,
-  });
-  if (r.ok) { naechstenLaden(); statusLaden(); }
-};
-
-const typen = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"];
-for (const sel of [$("k-typ"), $("m-typ")]) {
-  typen.forEach((t) => { const o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o); });
-}
-$("m-typ").value = "Notiz";
-
-$("btnManuell").onclick = () => { $("manuell").hidden = !$("manuell").hidden; };
-$("manuell").onsubmit = async (e) => {
-  e.preventDefault();
-  const r = await post("/api/eintragen", {
-    fach: $("m-fach").value, datum: $("m-datum").value, typ: $("m-typ").value,
-    titel: $("m-titel").value, noten: $("m-noten").value,
+  const r = await post("/api/arbeiten", {
+    fach: $("na-fach").value, datum: $("na-datum").value,
+    typ: $("na-typ").value, titel: $("na-titel").value,
   });
   const d = await r.json();
-  if (r.ok) { toast("✔ eingetragen & einsortiert"); $("manuell").reset(); $("manuell").hidden = true; }
-  else toast(`⚠ ${d.fehler}`, true);
-  statusLaden();
+  if (d.ok) {
+    toast("Arbeit angelegt");
+    $("formNeueArbeit").reset(); $("formNeueArbeit").hidden = true;
+    history.pushState({}, "", `/arbeiten/${d.arbeit.id}`); route();
+  } else toast("Fehler", true);
 };
 
-$("btnUpload").onclick = () => { $("uploadPanel").hidden = !$("uploadPanel").hidden; };
-function renderQueue() {
-  const ul = $("uploadList");
-  ul.innerHTML = "";
-  uploadQueue.forEach((f, i) => {
-    const li = document.createElement("li");
-    li.textContent = f.name;
-    const x = document.createElement("button");
-    x.type = "button"; x.textContent = "✕"; x.className = "del-btn";
-    x.onclick = () => { uploadQueue.splice(i, 1); renderQueue(); };
-    li.appendChild(x); ul.appendChild(li);
-  });
-  $("btnUploadAll").textContent = `Alle hochladen (${uploadQueue.length})`;
-  $("btnUploadAll").disabled = uploadQueue.length === 0;
+/* ---------- Arbeits-Detail ---------- */
+async function ladeArbeit(id) {
+  aktuelleArbeit = id;
+  const d = await (await fetch(`/api/arbeiten/${id}`)).json();
+  if (!d.arbeit) { toast("Arbeit nicht gefunden", true); history.pushState({}, "", "/"); route(); return; }
+  const a = d.arbeit;
+  $("ar-fach").value = a.fach; $("ar-datum").value = a.datum;
+  $("ar-typ").value = a.typ; $("ar-titel").value = a.titel;
+  const grid = $("dokuGrid");
+  grid.innerHTML = "";
+  $("leerDokus").hidden = d.dokumente.length > 0;
+  for (const doc of d.dokumente) renderDokument(grid, doc);
 }
-$("uploadInput").addEventListener("change", (e) => { uploadQueue.push(...e.target.files); e.target.value = ""; renderQueue(); });
-$("btnUploadAll").onclick = async () => {
-  const files = uploadQueue;
+
+function renderDokument(grid, doc) {
+  const card = document.createElement("div");
+  card.className = "doku-card karte";
+  const offen = doc.status === "pruefung";
+  card.innerHTML = `
+    ${doc.bild ? `<img src="${doc.bild}" alt="">` : `<div class="arbeit-placeholder">🗒</div>`}
+    <div class="doku-felder">
+      <input data-f="fach" value="${doc.fach || ""}" placeholder="Fach">
+      <input data-f="datum" value="${doc.datum || ""}" placeholder="Datum">
+      <select data-f="typ">${TYPEN.map((t) => `<option ${t === doc.typ ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <input data-f="titel" value="${doc.titel || ""}" placeholder="Titel">
+      <input data-f="noten" value="${(doc.noten || []).join(", ")}" placeholder="Noten">
+    </div>
+    ${doc.rohtext ? `<details class="rohtext"><summary>Erkannter Text</summary><pre>${doc.rohtext}</pre></details>` : ""}
+    <div class="doku-actions">
+      <button type="button" class="btn-save">💾 Speichern</button>
+      ${offen ? `<button type="button" class="btn-ok">✔ Übernehmen</button>` : ""}
+      <button type="button" class="btn-re">🤖 Erneut</button>
+      <button type="button" class="btn-del">🗑</button>
+    </div>`;
+  card.querySelector(".btn-save").onclick = async () => {
+    const felder = {};
+    card.querySelectorAll("[data-f]").forEach((el) => {
+      felder[el.dataset.f] = el.dataset.f === "noten" ? el.value : el.value;
+    });
+    const r = await post(`/api/dokumente/${doc.id}/felder`, felder);
+    toast(r.ok ? "Gespeichert" : "Fehler", !r.ok);
+    if (r.ok) ladeArbeit(aktuelleArbeit);
+  };
+  const ok = card.querySelector(".btn-ok");
+  if (ok) ok.onclick = async () => {
+    await post(`/api/dokumente/${doc.id}/uebernehmen`, {});
+    toast("Übernommen ✔");
+    ladeArbeit(aktuelleArbeit); ladeArbeiten();
+  };
+  card.querySelector(".btn-re").onclick = async () => {
+    const r = await post(`/api/dokumente/${doc.id}/erneut`, {});
+    toast(r.ok ? "Neu erkannt" : (r.fehler || "Fehler"), !r.ok);
+    if (r.ok) ladeArbeit(aktuelleArbeit);
+  };
+  card.querySelector(".btn-del").onclick = async () => {
+    if (!confirm("Dieses Dokument löschen?")) return;
+    await fetch(`/api/dokumente/${doc.id}`, { method: "DELETE" });
+    toast("Gelöscht");
+    ladeArbeit(aktuelleArbeit); ladeArbeiten();
+  };
+  grid.appendChild(card);
+}
+
+$("formArbeit").onsubmit = async (e) => {
+  e.preventDefault();
+  await post(`/api/arbeiten/${aktuelleArbeit}`, {
+    fach: $("ar-fach").value, datum: $("ar-datum").value, typ: $("ar-typ").value, titel: $("ar-titel").value,
+  });
+  toast("Arbeit gespeichert");
+  ladeArbeiten();
+};
+$("btnArbeitLoeschen").onclick = async () => {
+  if (!confirm("Diese Arbeit inkl. aller Fotos löschen?")) return;
+  await fetch(`/api/arbeiten/${aktuelleArbeit}`, { method: "DELETE" });
+  toast("Arbeit gelöscht");
+  history.pushState({}, "", "/"); route();
+};
+$("arFotos").addEventListener("change", async (e) => {
+  const files = e.target.files;
   if (!files.length) return;
-  $("uploadStatus").style.color = "#d8f34e";
-  let ok = 0, dup = 0;
-  await Promise.all(files.map(async (f, i) => {
-    const fd = new FormData();
-    fd.append("foto", f);
-    const r = await fetch("/api/upload", { method: "POST", body: fd });
-    const d = await r.json().catch(() => ({}));
-    if (r.ok) ok++; else if (d.duplikat) dup++;
-    $("uploadStatus").textContent = `${i + 1}/${files.length} hochgeladen …`;
-  }));
-  uploadQueue = []; renderQueue();
-  toast(`${ok} hochgeladen${dup ? `, ${dup} Duplikat(e)` : ""} — Worker verarbeitet`);
-  statusLaden(); naechstenLaden();
+  const fd = new FormData();
+  for (const f of files) fd.append("fotos", f);
+  const r = await fetch(`/api/arbeiten/${aktuelleArbeit}/fotos`, { method: "POST", body: fd });
+  const d = await r.json();
+  toast(r.ok ? `${d.hochgeladen} Foto(s) hochgeladen${d.duplikate ? `, ${d.duplikate} Duplikat(e)` : ""} — Worker verarbeitet` : "Fehler", !r.ok);
+  e.target.value = "";
+  statusLaden();
+  setTimeout(() => ladeArbeit(aktuelleArbeit), 1500);
+});
+$("btnNotiz").onclick = () => { $("formNotiz").hidden = !$("formNotiz").hidden; };
+$("formNotiz").onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await post(`/api/arbeiten/${aktuelleArbeit}/notiz`, {
+    titel: $("no-titel").value, noten: $("no-noten").value,
+  });
+  if (r.ok) { toast("Notiz eingetragen ✔"); $("formNotiz").reset(); $("formNotiz").hidden = true; ladeArbeit(aktuelleArbeit); }
+  else toast("Fehler", true);
 };
 
-document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
-  if (e.key === "ArrowRight") $("btn-rechts").click();
-  else if (e.key === "ArrowLeft") $("btn-links").click();
-  else if (e.key.toLowerCase() === "e") $("btn-erneut").click();
-});
-
-/* ---------- Übersicht ---------- */
+/* ---------- Übersicht (unverändert) ---------- */
+let uebersichtAlle = [];
 function sparkline(verlauf) {
   const svg = $("verlaufSvg");
   svg.innerHTML = "";
@@ -293,11 +215,10 @@ function sparkline(verlauf) {
     const [x, y] = p.split(",").map(Number);
     const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 3.5);
-    c.setAttribute("fill", "#cfbcff");
+    c.setAttribute("fill", "#ffb26b");
     svg.appendChild(c);
   }
 }
-
 function filterUndRender() {
   const text = $("fText").value.toLowerCase();
   const fach = $("fFach").value, typ = $("fTyp").value;
@@ -315,15 +236,13 @@ function filterUndRender() {
     const btn = document.createElement("button");
     btn.className = "del-btn"; btn.textContent = "🗑"; btn.title = "Löschen";
     btn.onclick = async () => {
-      if (!confirm(`„${e.titel}" wirklich löschen?`)) return;
-      await fetch("/api/loeschen", { method: "DELETE", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: e.id }) });
+      if (!confirm(`„${e.titel}" löschen?`)) return;
+      await fetch(`/api/dokumente/${e.id}`, { method: "DELETE" });
       ladeUebersicht();
     };
     td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
   }
 }
-
 async function ladeUebersicht() {
   const d = await (await fetch("/api/uebersicht")).json();
   uebersichtAlle = [...d.eintraege].sort((a, b) => (b.datum || "").localeCompare(a.datum || ""));
@@ -336,7 +255,7 @@ async function ladeUebersicht() {
     c.innerHTML = `<b>${fach}</b>${info.anzahl}×${schnitt}`;
     c.onclick = () => {
       $("verlaufBox").hidden = false;
-      $("verlaufTitel").textContent = `${fach} — Verlauf (${info.anzahl} Einträge, Ø ${info.durchschnitt ?? "–"})`;
+      $("verlaufTitel").textContent = `${fach} — Verlauf (${info.anzahl}, Ø ${info.durchschnitt ?? "–"})`;
       sparkline(info.verlauf);
     };
     chips.appendChild(c);
@@ -371,34 +290,106 @@ async function ladeSettings() {
   $("immich_url").value = s.immich_url || "";
   $("immich_api_key").value = s.immich_api_key || "";
 }
-
 $("formSettings").onsubmit = async (e) => {
   e.preventDefault();
   const r = await post("/api/einstellungen", {
-    ollama_url: $("ollama_url").value.trim(),
-    model: $("model").value.trim(),
-    ocr_engine: $("ocr_engine").value,
-    intervall: parseInt($("intervall").value, 10) || 10,
+    ollama_url: $("ollama_url").value.trim(), model: $("model").value.trim(),
+    ocr_engine: $("ocr_engine").value, intervall: parseInt($("intervall").value, 10) || 10,
     faecher: $("faecher").value.split(",").map((f) => f.trim()).filter(Boolean),
-    immich_url: $("immich_url").value.trim(),
-    immich_api_key: $("immich_api_key").value,
+    immich_url: $("immich_url").value.trim(), immich_api_key: $("immich_api_key").value,
   });
   $("msg").textContent = r.ok ? "Gespeichert." : "Fehler beim Speichern.";
 };
-
+$("btnTest").onclick = async () => {
+  const t = await (await fetch("/api/einstellungen/test")).json();
+  $("msg").textContent = `Ollama: ${t.ollama ? "erreichbar" : "nicht erreichbar"} · Immich: ${t.immich ? "erreichbar" : "nicht erreichbar"}`;
+};
 $("btnSetupNeu").onclick = async () => {
   await post("/api/einstellungen", { onboarding_done: "0" });
   location.reload();
 };
 
-$("btnTest").onclick = async () => {
-  const t = await (await fetch("/api/einstellungen/test")).json();
-  $("msg").textContent =
-    `Ollama: ${t.ollama ? "erreichbar" : "nicht erreichbar"} · ` +
-    `Immich: ${t.immich ? "erreichbar (mit API-Key)" : "nicht erreichbar/konfiguriert"}`;
+/* ---------- Setup-Assistent ---------- */
+const setupState = { step: 0, engine: "tesseract" };
+const FACH_DEFAULT = "Mathematik, Deutsch, Englisch, Französisch, Latein, Biologie, Chemie, Physik, Informatik, Geschichte, Geografie, Politik, Ethik, Religion, Kunst, Musik, Sport, Wirtschaft";
+function setupSlide(html) {
+  $("setupBody").innerHTML = `<div class="setup-slide">${html}</div>`;
+  $("setupBar").style.width = `${((setupState.step + 1) / 4) * 100}%`;
+  $("setupBack").disabled = setupState.step === 0;
+}
+function renderSetup() {
+  const s = setupState.step;
+  if (s === 0) {
+    setupSlide(`<div class="setup-hero">📚</div><h2>Willkommen beim Notenmanager</h2>
+      <p class="sub">Fotos von Arbeiten automatisch erkennen, pro Fach ablegen und alles wiederfinden. Richtet sich in einer Minute ein.</p>`);
+    $("setupNext").textContent = "Los geht's →";
+  } else if (s === 1) {
+    const opts = [
+      ["immich", "📸", "Immich ML-OCR", "Nutzt deinen Immich-Server — beste Erkennung"],
+      ["tesseract", "🐳", "Tesseract (lokal)", "Läuft komplett in diesem Container"],
+      ["ollama", "🦙", "Ollama Vision", "Externes Vision-Modell auf deinem PC"],
+    ];
+    setupSlide(`<h2>Wie sollen Fotos erkannt werden?</h2><p class="sub">Wähle die OCR-Engine:</p>` +
+      opts.map(([v, ico, b, sm]) =>
+        `<button type="button" class="setup-option ${setupState.engine === v ? "sel" : ""}" data-engine="${v}">
+           <span class="ico">${ico}</span><span><b>${b}</b><small>${sm}</small></span></button>`).join(""));
+    document.querySelectorAll(".setup-option").forEach((b) =>
+      b.onclick = () => { setupState.engine = b.dataset.engine;
+        document.querySelectorAll(".setup-option").forEach((x) => x.classList.toggle("sel", x === b)); });
+    $("setupNext").textContent = "Weiter →";
+  } else if (s === 2) {
+    setupSlide(`<h2>Dienste verbinden</h2><p class="sub">Optional — leer lassen zum Überspringen:</p>
+      <label>Immich-Server<input id="s-immich" type="text" placeholder="http://192.168.1.20:2283"></label>
+      <label>Immich-API-Key<input id="s-key" type="password" placeholder="x-api-key …"></label>
+      <label>Ollama-URL<input id="s-ollama" type="text" placeholder="http://192.168.1.20:11434"></label>`);
+    $("setupNext").textContent = "Weiter →";
+  } else if (s === 3) {
+    setupSlide(`<h2>Deine Fächer</h2><p class="sub">Kommagetrennt — die OCR erkennt daraus das Fach:</p>
+      <label>Fächer<input id="s-faecher" type="text" value="${FACH_DEFAULT}"></label>`);
+    $("setupNext").textContent = "Fertig 🎉";
+  }
+}
+async function closeSetup(finished) {
+  try {
+    if (finished) {
+      const d = { ocr_engine: setupState.engine };
+      if ($("s-immich")) d.immich_url = $("s-immich").value.trim();
+      if ($("s-key")) d.immich_api_key = $("s-key").value.trim();
+      if ($("s-ollama")) d.ollama_url = $("s-ollama").value.trim();
+      if ($("s-faecher")) d.faecher = $("s-faecher").value.split(",").map((f) => f.trim()).filter(Boolean);
+      await post("/api/einstellungen", { ...d, onboarding_done: "1" });
+    } else {
+      await post("/api/einstellungen", { onboarding_done: "1" }).catch(() => {});
+    }
+  } finally {
+    $("setupOverlay").hidden = true;
+  }
+  toast(finished ? "Alles eingerichtet! 🎉" : "Setup übersprungen");
+  statusLaden();
+}
+$("setupNext").onclick = async () => {
+  if (setupState.step < 3) { setupState.step++; renderSetup(); }
+  else {
+    setupSlide(`<div class="setup-success"><div class="check">✓</div>
+      <h2>Alles bereit!</h2><p class="sub">Viel Spaß mit dem Notenmanager!</p></div>`);
+    $("setupNext").style.visibility = "hidden";
+    $("setupBar").style.width = "100%";
+    setTimeout(() => closeSetup(true), 1400);
+  }
 };
+$("setupBack").onclick = () => { if (setupState.step > 0) { setupState.step--; renderSetup(); } };
+$("setupClose").onclick = () => closeSetup(false);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("setupOverlay").hidden) closeSetup(false);
+});
+async function checkOnboarding() {
+  const s = await (await fetch("/api/einstellungen")).json();
+  if (s.onboarding_done !== "1") { setupState.step = 0; $("setupOverlay").hidden = false; renderSetup(); }
+  const st = await (await fetch("/api/status")).json();
+  $("versionLine").textContent = "Notenmanager v" + (st.version || "?");
+}
 
 /* ---------- Start ---------- */
 route();
 checkOnboarding();
-setInterval(() => { if (!document.getElementById("view-pruefen").hidden) statusLaden(); }, 10000);
+setInterval(statusLaden, 10000);

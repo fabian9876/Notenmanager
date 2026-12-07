@@ -40,23 +40,32 @@ Bottom-Navigation). Beim **ersten Start** führt ein Setup-Assistent durch die E
 
 - 📥 **Fotos einspeisen** per Web-Upload, Android-App (Auto-Sync aus der Galerie) oder Immich-Auto-Pull
 - 🤖 **OCR komplett im Container** (Tesseract deutsch, PDF via poppler, HEIC via pillow-heif) — optional Ollama-Vision als zweite Engine
-- 👆 **Swipe-App** (Tinder-Stil, auch mobil im WLAN): rechts bestätigen, links korrigieren, „KI erneut"
+- 🗂 **Arbeiten-Organisation**: Batch-Upload aller Fotos einer Schulaufgabe, inline-Korrektur der OCR, manueller Noteneintrag, Ordner pro Fach
 - 📊 **Übersicht**: alle einsortierten Arbeiten + Notendurchschnitt pro Fach, **Suche/Filter**, **Notenverlauf-Chart** pro Fach, **Löschen** einzelner Einträge, **CSV-Export**
 - 🔁 **Duplikat-Erkennung** per Datei-Hash (kein doppelter Upload)
 - ⌨️ **Tastatur-Shortcuts** in der Swipe-App: `→` richtig, `←` korrigieren, `E` KI erneut
 - ⚙ **Einstellungsseite**: Engines, URLs, Intervall, **eigene Fachliste**, Verbindungstest
 - 🐳 **Ein Container** inkl. Healthcheck; Daten persistent in `./data/`
 
+## Konzept: Arbeiten statt Swipe
+
+Statt loser Fotos gibt es **Arbeiten** (eine KA, Hausaufgabe, ein Zeugnis = eine Einheit):
+- **＋ Neue Arbeit** anlegen (Fach, Datum, Typ, Titel) oder loose Fotos hochladen (→ „Unsortiert")
+- **Alle Fotos einer Arbeit auf einmal hochladen** (Batch) — landen gebündelt in der Arbeit
+- Pro Foto: OCR-Vorschlag (Fach/Datum/Typ/Titel/Noten + Rohtext), **inline korrigieren**, „✔ Übernehmen"
+- Später: Arbeit in der Liste wiederfinden, Fotos geordnet ansehen, **Notizen manuell eintragen**
+- Ablage: **ein Ordner pro Fach** (`Notenmanager/<Fach>/<Jahr>/NN_...`), dazu `index.csv`
+
 ## Architektur
 
 ```
-Fotos (Upload / Android / Immich)
+Fotos (Batch pro Arbeit / Immich / loose Upload)
    │
-   ▼  Datei + DB-Zeile (status=eingang)          ← data/noten.db (SQLite, WAL)
-   │  Worker-Prozess claimt atomar per Transaktion
+   ▼  Datei + DB-Zeile (status=eingang, arbeit_id)   ← data/noten.db (SQLite, WAL)
+   │  Worker claimt atomar, 3× Retry, Run-Historie
    ▼  status=pruefung + OCR-Felder + Rohtext + JPG-Preview
-   │  Swipe: rechts = bestätigen · links = korrigieren
-   ▼  status=ablage → Notenmanager/<Fach>/<Jahr>/NN_...  + index.csv (Export)
+   │  inline bearbeiten → „Übernehmen"
+   ▼  status=ablage → Notenmanager/<Fach>/<Jahr>/NN_...  + index.csv + HA-Export
 ```
 
 - **SQLite als einzige Wahrheitsquelle** (`data/noten.db`): Dokumente, Settings, Worker-Heartbeat — keine Race-Conditions mehr, Duplikat-Check per UNIQUE(hash), Legacy-Daten (`index.csv`, alte JSONs) werden beim Start migriert

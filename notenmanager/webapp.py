@@ -1,7 +1,6 @@
 import csv
 import hashlib
 import io
-import json
 import tempfile
 import uuid
 from pathlib import Path
@@ -27,20 +26,35 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     db.migrate_legacy(con, data_root)
 
     def _write_exports():
-        rows = db.alle_ablage_rows(con)
-        stats.exportiere(data_root / "export", rows)
+        stats.exportiere(data_root / "export", db.alle_ablage_rows(con))
 
     def _doc_dict(row):
         d = dict(row)
         d["noten"] = [n for n in d["noten"].split(";") if n]
+        if d["status"] == "pruefung":
+            d["bild"] = f"/bilder/{d['dateipfad']}"
+        elif d["dateipfad"]:
+            d["bild"] = f"/media/{d['dateipfad']}"
         return d
 
     @app.get("/")
-    @app.get("/pruefen")
+    @app.get("/arbeiten")
+    @app.get("/arbeiten/<arbeit_id>")
     @app.get("/uebersicht")
     @app.get("/einstellungen")
-    def spa():
+    def spa(**kwargs):
         return send_file(static_dir / "index.html")
+
+    @app.get("/media/<path:pfad>")
+    def media(pfad):
+        p = (data_root / pfad).resolve()
+        if data_root.resolve() not in p.parents:
+            return "forbidden", 403
+        return send_from_directory(p.parent, p.name)
+
+    @app.get("/bilder/<datei>")
+    def bilder(datei):
+        return send_from_directory(pruefung, secure_filename(datei))
 
     @app.get("/api/status")
     def status():
@@ -59,14 +73,144 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             "watcher_fehler": db.recent_fehler(con),
         })
 
-    @app.get("/api/naechster")
-    def naechster():
-        row = db.naechstes_pruefung(con)
-        return jsonify(_doc_dict(row) if row else {"leer": True})
+    # --- Arbeiten ---
 
-    @app.get("/bilder/<datei>")
-    def bilder(datei):
-        return send_from_directory(pruefung, secure_filename(datei))
+    @app.get("/api/arbeiten")
+    def arbeiten_list():
+        return jsonify(db.list_arbeiten(con))
+
+    @app.post("/api/arbeiten")
+    def arbeit_create():
+        d = request.get_json(silent=True) or {}
+        a = db.create_arbeit(con, d.get("fach", ""), d.get("datum", ""), d.get("typ", ""), d.get("titel", ""))
+        return jsonify({"ok": True, "arbeit": dict(a)})
+
+    @app.get("/api/arbeiten/<arbeit_id>")
+    def arbeit_detail(arbeit_id):
+        a = db.get_arbeit(con, arbeit_id)
+        if not a:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        return jsonify({"arbeit": dict(a), "dokumente": [_doc_dict(r) for r in db.dokumente_der_arbeit(con, arbeit_id)]})
+
+    @app.post("/api/arbeiten/<arbeit_id>")
+    def arbeit_update(arbeit_id):
+        d = request.get_json(silent=True) or {}
+        db.update_arbeit(con, arbeit_id, d.get("fach", ""), d.get("datum", ""), d.get("typ", ""), d.get("titel", ""))
+        return jsonify({"ok": True})
+
+    @app.delete("/api/arbeiten/<arbeit_id>")
+    def arbeit_delete(arbeit_id):
+        for r in db.dokumente_der_arbeit(con, arbeit_id):
+            p = (data_root / r["dateipfad"]).resolve()
+            if p.exists() and data_root.resolve() in p.parents:
+                p.unlink()
+        db.delete_arbeit(con, arbeit_id)
+        _write_exports()
+        return jsonify({"ok": True})
+
+    @app.post("/api/arbeiten/<arbeit_id>/fotos")
+    def arbeit_fotos(arbeit_id):
+        if not db.get_arbeit(con, arbeit_id):
+            return jsonify({"ok": False, "fehler": "Arbeit nicht gefunden"}), 404
+        files = request.files.getlist("fotos")
+        if not files:
+            return jsonify({"ok": False, "fehler": "keine Dateien"}), 400
+        hochgeladen, dup = [], 0
+        for f in files:
+            name = secure_filename(f.filename or "foto.jpg")
+            if Path(name).suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
+                continue
+            data = f.read()
+            h = hashlib.sha256(data).hexdigest()
+            if db.hash_exists(con, h):
+                dup += 1
+                continue
+            ziel_name = f"{uuid.uuid4().hex[:8]}_{name}"
+            (eingang / ziel_name).write_bytes(data)
+            db.insert_document(con, doc_id=ziel_name.split("_")[0], hash=h, dateipfad=ziel_name, arbeit_id=arbeit_id)
+            hochgeladen.append(ziel_name)
+        return jsonify({"ok": True, "hochgeladen": len(hochgeladen), "duplikate": dup})
+
+    @app.post("/api/arbeiten/<arbeit_id>/notiz")
+    def arbeit_notiz(arbeit_id):
+        a = db.get_arbeit(con, arbeit_id)
+        if not a:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        d = request.get_json(silent=True) or {}
+        noten = d.get("noten")
+        if isinstance(noten, str):
+            noten = [n.strip() for n in noten.split(",") if n.strip()]
+        eintrag = ollama_client.normalisiere_eintrag(
+            {"fach": a["fach"] or d.get("fach", ""), "datum": a["datum"] or d.get("datum", ""),
+             "typ": a["typ"] or "Notiz", "titel": d.get("titel") or "Notiz", "noten": noten}, config.TYPEN)
+        doc_id = uuid.uuid4().hex[:12]
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, dir=data_root, encoding="utf-8") as tf:
+            tf.write(f"{eintrag['titel']}\nFach: {eintrag['fach']}\nDatum: {eintrag['datum'] or 'unbekannt'}\n"
+                     f"Typ: {eintrag['typ']}\nNoten: {', '.join(eintrag['noten']) or '-'}\n(manuell eingetragen)\n")
+            tmp = Path(tf.name)
+        db.insert_document(con, doc_id=doc_id, hash=None, dateipfad=tmp.name, status="wird_verarbeitet", arbeit_id=arbeit_id)
+        ziel = sorter.in_ablage(con, ablage, eintrag, tmp, doc_id)
+        _write_exports()
+        return jsonify({"ok": True, "ziel": str(ziel)})
+
+    # --- Dokumente ---
+
+    @app.post("/api/dokumente/<doc_id>/felder")
+    def dokument_felder(doc_id):
+        d = request.get_json(silent=True) or {}
+        row = db.get_document(con, doc_id)
+        if not row:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        noten = d.get("noten", row["noten"])
+        if isinstance(noten, list):
+            noten = ";".join(noten)
+        con.execute(
+            "UPDATE documents SET fach=?, datum=?, typ=?, titel=?, noten=?, updated_at=? WHERE id=?",
+            (d.get("fach", row["fach"]), d.get("datum", row["datum"]), d.get("typ", row["typ"]),
+             d.get("titel", row["titel"]), noten, db._now(), doc_id))
+        con.commit()
+        return jsonify({"ok": True, "dokument": _doc_dict(db.get_document(con, doc_id))})
+
+    @app.post("/api/dokumente/<doc_id>/uebernehmen")
+    def dokument_uebernehmen(doc_id):
+        row = db.get_document(con, doc_id)
+        if not row or row["status"] != "pruefung":
+            return jsonify({"ok": False, "fehler": "nicht in Prüfung"}), 404
+        quelle = pruefung / row["dateipfad"]
+        eintrag = {"fach": row["fach"], "datum": row["datum"], "typ": row["typ"], "titel": row["titel"]}
+        ziel = sorter.in_ablage(con, ablage, eintrag, quelle, doc_id)
+        _write_exports()
+        return jsonify({"ok": True, "ziel": str(ziel)})
+
+    @app.post("/api/dokumente/<doc_id>/erneut")
+    def dokument_erneut(doc_id):
+        row = db.get_document(con, doc_id)
+        if not row:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        s = db.load_settings(con)
+        try:
+            neu = ocr_engine.analysiere_datei(pruefung / row["dateipfad"], s, config.TYPEN)
+        except Exception as e:
+            return jsonify({"ok": False, "fehler": str(e)}), 503
+        con.execute("UPDATE documents SET fach=?, datum=?, typ=?, titel=?, noten=?, rohtext=?, updated_at=? WHERE id=?",
+                    (neu.get("fach", ""), neu.get("datum", ""), neu.get("typ", ""), neu.get("titel", ""),
+                     ";".join(neu.get("noten", [])), str(neu.get("rohtext", ""))[:4000], db._now(), doc_id))
+        con.commit()
+        return jsonify({"ok": True, "dokument": _doc_dict(db.get_document(con, doc_id))})
+
+    @app.delete("/api/dokumente/<doc_id>")
+    def dokument_delete(doc_id):
+        row = db.get_document(con, doc_id)
+        if not row:
+            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        p = (data_root / row["dateipfad"]).resolve()
+        if p.exists() and data_root.resolve() in p.parents:
+            p.unlink()
+        db.delete_document(con, doc_id)
+        _write_exports()
+        return jsonify({"ok": True})
+
+    # --- Loose upload (legt Arbeit "Unsortiert" an) ---
 
     @app.post("/api/upload")
     def upload():
@@ -79,83 +223,15 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         data = datei.read()
         h = hashlib.sha256(data).hexdigest()
         if db.hash_exists(con, h):
-            return jsonify({"ok": False, "duplikat": True, "fehler": "Dieses Foto wurde schon hochgeladen"}), 409
+            return jsonify({"ok": False, "duplikat": True, "fehler": "schon hochgeladen"}), 409
+        arbeit = next((a for a in con.execute("SELECT * FROM arbeiten WHERE titel='Unsortiert'").fetchall()), None)
+        aid = arbeit["id"] if arbeit else db.create_arbeit(con, titel="Unsortiert", typ="Sonstiges")["id"]
         ziel_name = f"{uuid.uuid4().hex[:8]}_{name}"
         (eingang / ziel_name).write_bytes(data)
-        db.insert_document(con, doc_id=ziel_name.split("_")[0], hash=h, dateipfad=ziel_name)
-        return jsonify({"ok": True, "datei": ziel_name})
+        db.insert_document(con, doc_id=ziel_name.split("_")[0], hash=h, dateipfad=ziel_name, arbeit_id=aid)
+        return jsonify({"ok": True, "datei": ziel_name, "arbeit_id": aid})
 
-    @app.post("/api/bestaetigen")
-    def bestaetigen():
-        doc_id = (request.get_json(silent=True) or {}).get("id")
-        row = db.get_document(con, doc_id)
-        if not row:
-            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
-        quelle = pruefung / row["dateipfad"]
-        eintrag = {"fach": row["fach"], "datum": row["datum"], "typ": row["typ"], "titel": row["titel"]}
-        ziel = sorter.in_ablage(con, ablage, eintrag, quelle, doc_id)
-        _write_exports()
-        return jsonify({"ok": True, "ziel": str(ziel)})
-
-    @app.post("/api/korrigieren")
-    def korrigieren():
-        daten = request.get_json(silent=True) or {}
-        row = db.get_document(con, daten.get("id"))
-        if not row:
-            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
-        db.update_fields(con, daten["id"], daten.get("fach", ""), daten.get("datum", ""),
-                         daten.get("typ", ""), daten.get("titel", ""))
-        quelle = pruefung / row["dateipfad"]
-        eintrag = {"fach": daten.get("fach", ""), "datum": daten.get("datum", ""),
-                   "typ": daten.get("typ", ""), "titel": daten.get("titel", "")}
-        ziel = sorter.in_ablage(con, ablage, eintrag, quelle, daten["id"])
-        _write_exports()
-        return jsonify({"ok": True, "ziel": str(ziel)})
-
-    @app.post("/api/erneut")
-    def erneut():
-        doc_id = (request.get_json(silent=True) or {}).get("id")
-        row = db.get_document(con, doc_id)
-        if not row:
-            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
-        s = db.load_settings(con)
-        try:
-            neu = ocr_engine.analysiere_datei(pruefung / row["dateipfad"], s, config.TYPEN)
-        except Exception as e:
-            return jsonify({"ok": False, "fehler": str(e)}), 503
-        db.finish_document(con, doc_id, {**neu, "id": doc_id, "datei": row["dateipfad"]}, s.get("ocr_engine", ""))
-        return jsonify({"ok": True, "eintrag": _doc_dict(db.get_document(con, doc_id))})
-
-    @app.post("/api/eintragen")
-    def eintragen():
-        daten = request.get_json(silent=True) or {}
-        noten = daten.get("noten")
-        if isinstance(noten, str):
-            noten = [n.strip() for n in noten.split(",") if n.strip()]
-        eintrag = ollama_client.normalisiere_eintrag({**daten, "noten": noten}, config.TYPEN)
-        doc_id = uuid.uuid4().hex[:12]
-        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, dir=data_root,
-                                         encoding="utf-8") as tf:
-            tf.write(f"{eintrag['titel']}\nFach: {eintrag['fach']}\nDatum: {eintrag['datum'] or 'unbekannt'}\n"
-                     f"Typ: {eintrag['typ']}\nNoten: {', '.join(eintrag['noten']) or '-'}\n(manuell eingetragen)\n")
-            tmp = Path(tf.name)
-        db.insert_document(con, doc_id=doc_id, hash=None, dateipfad=tmp.name, status="wird_verarbeitet")
-        ziel = sorter.in_ablage(con, ablage, eintrag, tmp, doc_id)
-        _write_exports()
-        return jsonify({"ok": True, "ziel": str(ziel)})
-
-    @app.delete("/api/loeschen")
-    def loeschen():
-        doc_id = (request.get_json(silent=True) or {}).get("id")
-        row = db.get_document(con, doc_id)
-        if not row:
-            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
-        p = (data_root / row["dateipfad"]).resolve()
-        if p.exists() and ablage.resolve() in p.parents:
-            p.unlink()
-        db.delete_document(con, doc_id)
-        _write_exports()
-        return jsonify({"ok": True})
+    # --- Übersicht / Exporte / Settings ---
 
     @app.get("/api/uebersicht")
     def uebersicht_api():
@@ -177,7 +253,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     @app.get("/export/<path:pfad>")
     def export_dateien(pfad):
         _write_exports()
-        return send_from_directory(data_root / "export", secure_filename(pfad) if "/" not in pfad else pfad)
+        return send_from_directory(data_root / "export", pfad)
 
     @app.get("/api/einstellungen")
     def einstellungen_get():
@@ -198,10 +274,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
                 immich_ok = True
             except Exception:
                 immich_ok = False
-        return jsonify({
-            "ollama": ollama_client.ist_erreichbar(s["ollama_url"]),
-            "immich": immich_ok,
-        })
+        return jsonify({"ollama": ollama_client.ist_erreichbar(s["ollama_url"]), "immich": immich_ok})
 
     return app
 

@@ -14,84 +14,57 @@
 </head>
 <body>
   <header>
-    <h1>Notenmanager</h1>
+    <h1 id="appTitle">Notenmanager</h1>
     <span id="status">lädt …</span>
   </header>
 
   <nav class="bottomnav">
-    <a href="/" data-route="/" class="active"><span class="bn-ico">👆</span>Prüfen</a>
+    <a href="/" data-route="/" class="active"><span class="bn-ico">📚</span>Arbeiten</a>
     <a href="/uebersicht" data-route="/uebersicht"><span class="bn-ico">📊</span>Übersicht</a>
     <a href="/einstellungen" data-route="/einstellungen"><span class="bn-ico">⚙️</span>Einstell.</a>
   </nav>
 
-  <div id="setupOverlay" class="setup" hidden>
-    <div class="setup-blobs"><i></i><i></i><i></i></div>
-    <div class="setup-top">
-      <button type="button" id="setupBack" class="setup-icon-btn" title="Zurück">‹</button>
-      <div class="setup-progress"><i id="setupBar"></i></div>
-      <button type="button" id="setupClose" class="setup-icon-btn" title="Schließen">✕</button>
-    </div>
-    <div class="setup-body" id="setupBody"></div>
-    <div class="setup-bottom">
-      <button type="button" id="setupNext" class="setup-primary">Los geht's</button>
-    </div>
-  </div>
-
-  <div id="toasts"></div>
   <main>
-    <section class="view" id="view-pruefen">
+    <section class="view" id="view-arbeiten">
       <div class="upload">
-        <button type="button" id="btnUpload" class="manuell-btn">📷 Fotos hochladen</button>
-        <button type="button" id="btnManuell" class="manuell-btn">＋ Note eintragen</button>
+        <button type="button" id="btnNeueArbeit" class="manuell-btn">＋ Neue Arbeit</button>
         <span id="uploadStatus"></span>
       </div>
-
-      <div id="uploadPanel" class="korrektur manuell-form" hidden>
-        <div class="upload-head">
-          <label for="uploadInput" class="pick">＋ Fotos hinzufügen</label>
-          <input type="file" id="uploadInput" multiple accept="image/*,.pdf" hidden>
-          <button type="button" id="btnUploadAll">Alle hochladen</button>
-        </div>
-        <ul id="uploadList" class="upload-list"></ul>
-      </div>
-
-      <form id="manuell" class="korrektur manuell-form" hidden>
-        <input id="m-fach" placeholder="Fach (z. B. Mathe)" required>
-        <input id="m-datum" placeholder="Datum (YYYY-MM-DD)">
-        <select id="m-typ"></select>
-        <input id="m-titel" placeholder="Titel (z. B. Mündliche Note)">
-        <input id="m-noten" placeholder="Note (z. B. 2 oder 1+)" required>
-        <button type="submit">Eintragen & einsortieren</button>
+      <form id="formNeueArbeit" class="korrektur manuell-form" hidden>
+        <input id="na-fach" placeholder="Fach (z. B. Mathe)" required>
+        <input id="na-datum" placeholder="Datum (YYYY-MM-DD)">
+        <select id="na-typ"></select>
+        <input id="na-titel" placeholder="Titel (z. B. KA Nr. 3)" required>
+        <button type="submit">Arbeit anlegen</button>
       </form>
+      <div id="arbeitenGrid" class="arbeiten-grid"></div>
+      <div id="leerArbeiten" class="leer-hinweis" hidden>Noch keine Arbeiten — leg oben eine an oder lade Fotos hoch.</div>
+    </section>
 
-      <div id="karte" class="karte">
-        <img id="bild" alt="Dokumentfoto">
-        <div class="chips">
-          <span class="chip"><b>Fach</b><span id="fach"></span></span>
-          <span class="chip"><b>Datum</b><span id="datum"></span></span>
-          <span class="chip"><b>Typ</b><span id="typ"></span></span>
-          <span class="chip"><b>Titel</b><span id="titel"></span></span>
-          <span class="chip noten"><b>Noten</b><span id="noten"></span></span>
+    <section class="view" id="view-arbeit" hidden>
+      <button type="button" id="btnZurueck" class="manuell-btn" style="margin-bottom:12px">← Alle Arbeiten</button>
+      <form id="formArbeit" class="korrektur manuell-form">
+        <input id="ar-fach" placeholder="Fach">
+        <input id="ar-datum" placeholder="Datum (YYYY-MM-DD)">
+        <select id="ar-typ"></select>
+        <input id="ar-titel" placeholder="Titel">
+        <div style="display:flex;gap:8px">
+          <button type="submit">Speichern</button>
+          <button type="button" class="test" id="btnArbeitLoeschen" style="background:var(--error-strong);color:#fff">🗑 Arbeit löschen</button>
         </div>
-        <details class="rohtext">
-          <summary>Erkannter Text anzeigen</summary>
-          <pre id="rohtext"></pre>
-        </details>
-        <form id="korrektur" class="korrektur" hidden>
-          <input id="k-fach" placeholder="Fach">
-          <input id="k-datum" placeholder="Datum (YYYY-MM-DD)">
-          <select id="k-typ"></select>
-          <input id="k-titel" placeholder="Titel">
-          <button type="submit">Korrigiert einsortieren</button>
-        </form>
+      </form>
+      <div class="upload" style="margin-top:12px">
+        <label for="arFotos" class="manuell-btn" style="cursor:pointer">📷 Fotos zu dieser Arbeit hinzufügen</label>
+        <input type="file" id="arFotos" multiple accept="image/*,.pdf" hidden>
+        <button type="button" id="btnNotiz" class="manuell-btn">＋ Notiz</button>
       </div>
-      <div id="leer" hidden>Alles erledigt. 🎉</div>
-
-      <div class="Knoepfe">
-        <button id="btn-links" class="swipe links">✖ Falsch</button>
-        <button id="btn-erneut">🤖 Erneut</button>
-        <button id="btn-rechts" class="swipe rechts">✔ Richtig</button>
-      </div>
+      <form id="formNotiz" class="korrektur manuell-form" hidden>
+        <input id="no-titel" placeholder="Titel (z. B. Mündliche Note)">
+        <input id="no-noten" placeholder="Note (z. B. 2 oder 1+)" required>
+        <button type="submit">Notiz eintragen</button>
+      </form>
+      <div id="dokuGrid" class="doku-grid"></div>
+      <div id="leerDokus" class="leer-hinweis" hidden>Noch keine Fotos — füge oben welche hinzu.</div>
     </section>
 
     <section class="view" id="view-uebersicht" hidden>
@@ -130,11 +103,11 @@
         <label>KI-Modell (nur bei Ollama-Engine)
           <input id="model" type="text" placeholder="qwen2.5vl">
         </label>
-        <label>Watcher-Intervall (Sekunden)
+        <label>Worker-Intervall (Sekunden)
           <input id="intervall" type="number" min="5" step="5">
         </label>
         <label>Fächer (kommagetrennt, für OCR-Erkennung)
-          <input id="faecher" type="text" placeholder="Mathe, Deutsch, Englisch, ...">
+          <input id="faecher" type="text">
         </label>
         <label>Immich-URL (leer = aus)
           <input id="immich_url" type="text" placeholder="http://192.168.1.20:2283">
@@ -150,6 +123,21 @@
       </form>
     </section>
   </main>
+
+  <div id="setupOverlay" class="setup" hidden>
+    <div class="setup-blobs"><i></i><i></i><i></i></div>
+    <div class="setup-top">
+      <button type="button" id="setupBack" class="setup-icon-btn" title="Zurück">‹</button>
+      <div class="setup-progress"><i id="setupBar"></i></div>
+      <button type="button" id="setupClose" class="setup-icon-btn" title="Schließen">✕</button>
+    </div>
+    <div class="setup-body" id="setupBody"></div>
+    <div class="setup-bottom">
+      <button type="button" id="setupNext" class="setup-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
   <script src="/static/app.js"></script>
 </body>
 </html>
