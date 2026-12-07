@@ -32,53 +32,94 @@ document.querySelectorAll(".bottomnav a").forEach((a) =>
   a.addEventListener("click", (e) => { e.preventDefault(); history.pushState({}, "", a.getAttribute("href")); route(); }));
 window.addEventListener("popstate", route);
 
-/* ---------- Setup-Assistent (First Run) ---------- */
-const setupState = { step: 0, data: {} };
-const SETUP_STEPS = [
-  () => `<label>Wie sollen Fotos erkannt werden?
-      <select id="s-engine">
-        <option value="immich">📸 Immich ML-OCR (empfohlen, wenn du Immich nutzt)</option>
-        <option value="tesseract">🐳 Tesseract (läuft komplett in diesem Container)</option>
-        <option value="ollama">🦙 Ollama Vision-Modell (extern)</option>
-      </select></label>`,
-  () => `<label>Immich-Server (nur bei Immich-Engine)
-      <input id="s-immich" type="text" placeholder="http://192.168.1.20:2283"></label>
-    <label>Immich-API-Key
-      <input id="s-key" type="password" placeholder="x-api-key …"></label>
-    <label>Ollama-URL (nur bei Ollama-Engine)
-      <input id="s-ollama" type="text" placeholder="http://192.168.1.20:11434"></label>`,
-  () => `<label>Fächer (kommagetrennt)
-      <input id="s-faecher" type="text" value="Mathematik, Deutsch, Englisch, Französisch, Latein, Biologie, Chemie, Physik, Informatik, Geschichte, Geografie, Politik, Ethik, Religion, Kunst, Musik, Sport, Wirtschaft"></label>`,
-];
-function renderSetupStep() {
-  $("setupStep").innerHTML = SETUP_STEPS[setupState.step]();
-  const dots = `<div class="setup-dots">${SETUP_STEPS.map((_, i) => `<i class="${i <= setupState.step ? "on" : ""}"></i>`).join("")}</div>`;
-  $("setupStep").insertAdjacentHTML("beforeend", dots);
-  $("setupNext").textContent = setupState.step === SETUP_STEPS.length - 1 ? "Fertig 🎉" : "Weiter →";
+/* ---------- Setup-Assistent (Pixel-Style, vollflächig) ---------- */
+const setupState = { step: 0, engine: "tesseract" };
+const FACH_DEFAULT = "Mathematik, Deutsch, Englisch, Französisch, Latein, Biologie, Chemie, Physik, Informatik, Geschichte, Geografie, Politik, Ethik, Religion, Kunst, Musik, Sport, Wirtschaft";
+
+function setupSlide(html) {
+  const body = $("setupBody");
+  body.innerHTML = `<div class="setup-slide">${html}</div>`;
+  const total = 4;
+  $("setupBar").style.width = `${((setupState.step + 1) / total) * 100}%`;
+  $("setupBack").disabled = setupState.step === 0;
 }
-async function saveSetup() {
-  setupState.data.ocr_engine = $("s-engine")?.value || setupState.data.ocr_engine;
-  if ($("s-immich")) setupState.data.immich_url = $("s-immich").value.trim();
-  if ($("s-key")) setupState.data.immich_api_key = $("s-key").value.trim();
-  if ($("s-ollama")) setupState.data.ollama_url = $("s-ollama").value.trim();
-  if ($("s-faecher")) setupState.data.faecher = $("s-faecher").value.split(",").map((f) => f.trim()).filter(Boolean);
-  await post("/api/einstellungen", { ...setupState.data, onboarding_done: "1" });
+
+function renderSetup() {
+  const s = setupState.step;
+  if (s === 0) {
+    setupSlide(`<div class="setup-hero">📚</div>
+      <h2>Willkommen beim Notenmanager</h2>
+      <p class="sub">Fotos von Noten automatisch erkennen, prüfen und einsortieren — alles lokal auf deinem Gerät. Richtet sich in einer Minute ein.</p>`);
+    $("setupNext").textContent = "Los geht's →";
+  } else if (s === 1) {
+    const opts = [
+      ["immich", "📸", "Immich ML-OCR", "Nutzt deinen Immich-Server — beste Erkennung"],
+      ["tesseract", "🐳", "Tesseract (lokal)", "Läuft komplett in diesem Container, keine externen Dienste"],
+      ["ollama", "🦙", "Ollama Vision", "Externes Vision-Modell auf deinem PC"],
+    ];
+    setupSlide(`<h2>Wie sollen Fotos erkannt werden?</h2><p class="sub">Wähle die OCR-Engine:</p>` +
+      opts.map(([v, ico, b, sm]) =>
+        `<button type="button" class="setup-option ${setupState.engine === v ? "sel" : ""}" data-engine="${v}">
+           <span class="ico">${ico}</span><span><b>${b}</b><small>${sm}</small></span></button>`).join(""));
+    document.querySelectorAll(".setup-option").forEach((b) =>
+      b.onclick = () => { setupState.engine = b.dataset.engine;
+        document.querySelectorAll(".setup-option").forEach((x) => x.classList.toggle("sel", x === b)); });
+    $("setupNext").textContent = "Weiter →";
+  } else if (s === 2) {
+    setupSlide(`<h2>Dienste verbinden</h2><p class="sub">Optional — leer lassen zum Überspringen:</p>
+      <label>Immich-Server (bei Immich-Engine)<input id="s-immich" type="text" placeholder="http://192.168.1.20:2283"></label>
+      <label>Immich-API-Key<input id="s-key" type="password" placeholder="x-api-key …"></label>
+      <label>Ollama-URL (bei Ollama-Engine)<input id="s-ollama" type="text" placeholder="http://192.168.1.20:11434"></label>`);
+    $("setupNext").textContent = "Weiter →";
+  } else if (s === 3) {
+    setupSlide(`<h2>Deine Fächer</h2><p class="sub">Kommagetrennt — die OCR erkennt daraus das Fach:</p>
+      <label>Fächer<input id="s-faecher" type="text" value="${FACH_DEFAULT}"></label>`);
+    $("setupNext").textContent = "Fertig 🎉";
+  }
+}
+
+async function closeSetup(finished) {
+  if (finished) {
+    const d = {};
+    d.ocr_engine = setupState.engine;
+    if ($("s-immich")) d.immich_url = $("s-immich").value.trim();
+    if ($("s-key")) d.immich_api_key = $("s-key").value.trim();
+    if ($("s-ollama")) d.ollama_url = $("s-ollama").value.trim();
+    if ($("s-faecher")) d.faecher = $("s-faecher").value.split(",").map((f) => f.trim()).filter(Boolean);
+    await post("/api/einstellungen", { ...d, onboarding_done: "1" });
+  } else {
+    await post("/api/einstellungen", { onboarding_done: "1" }).catch(() => {});
+  }
   $("setupOverlay").hidden = true;
-  toast("Eingerichtet! 🎉");
+  toast(finished ? "Alles eingerichtet! 🎉" : "Setup übersprungen — jederzeit in den Einstellungen");
   statusLaden();
 }
+
 $("setupNext").onclick = async () => {
-  if (setupState.step < SETUP_STEPS.length - 1) { setupState.step++; renderSetupStep(); }
-  else await saveSetup();
+  if (setupState.step < 3) { setupState.step++; renderSetup(); }
+  else {
+    setupSlide(`<div class="setup-success"><div class="check">✓</div>
+      <h2>Alles bereit!</h2><p class="sub">Der Notenmanager ist eingerichtet. Viel Spaß!</p></div>`);
+    $("setupNext").style.visibility = "hidden";
+    $("setupBar").style.width = "100%";
+    setTimeout(() => closeSetup(true), 1400);
+  }
 };
-$("setupSkip").onclick = async () => {
-  await post("/api/einstellungen", { onboarding_done: "1" });
-  $("setupOverlay").hidden = true;
-};
+$("setupBack").onclick = () => { if (setupState.step > 0) { setupState.step--; renderSetup(); } };
+$("setupClose").onclick = () => closeSetup(false);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("setupOverlay").hidden) closeSetup(false);
+});
+
 async function checkOnboarding() {
   const s = await (await fetch("/api/einstellungen")).json();
-  if (s.onboarding_done !== "1") { setupState.step = 0; renderSetupStep(); $("setupOverlay").hidden = false; }
-  $("versionLine").textContent = "Notenmanager v" + ((await (await fetch("/api/status")).json()).version || "?");
+  if (s.onboarding_done !== "1") {
+    setupState.step = 0;
+    $("setupOverlay").hidden = false;
+    renderSetup();
+  }
+  const st = await (await fetch("/api/status")).json();
+  $("versionLine").textContent = "Notenmanager v" + (st.version || "?");
 }
 
 /* ---------- Prüfen ---------- */

@@ -24,15 +24,16 @@
     <a href="/einstellungen" data-route="/einstellungen"><span class="bn-ico">⚙️</span>Einstell.</a>
   </nav>
 
-  <div id="setupOverlay" class="overlay" hidden>
-    <div class="setup-card">
-      <h2>👋 Willkommen!</h2>
-      <p class="setup-sub">In 3 Schritten einsatzbereit.</p>
-      <div id="setupStep"></div>
-      <div class="setup-nav">
-        <button type="button" id="setupSkip" class="ghost">Später</button>
-        <button type="button" id="setupNext" class="primary">Weiter →</button>
-      </div>
+  <div id="setupOverlay" class="setup" hidden>
+    <div class="setup-blobs"><i></i><i></i><i></i></div>
+    <div class="setup-top">
+      <button type="button" id="setupBack" class="setup-icon-btn" title="Zurück">‹</button>
+      <div class="setup-progress"><i id="setupBar"></i></div>
+      <button type="button" id="setupClose" class="setup-icon-btn" title="Schließen">✕</button>
+    </div>
+    <div class="setup-body" id="setupBody"></div>
+    <div class="setup-bottom">
+      <button type="button" id="setupNext" class="setup-primary">Los geht's</button>
     </div>
   </div>
 
