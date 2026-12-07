@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS arbeiten (
   datum TEXT NOT NULL DEFAULT '',
   typ TEXT NOT NULL DEFAULT '',
   titel TEXT NOT NULL DEFAULT '',
+  noten TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -82,6 +83,9 @@ def connect(root=None) -> sqlite3.Connection:
     for col, decl in [("attempts", "INTEGER NOT NULL DEFAULT 0"), ("arbeit_id", "TEXT NOT NULL DEFAULT ''")]:
         if col not in cols:
             con.execute(f"ALTER TABLE documents ADD COLUMN {col} {decl}")
+    acols = {r["name"] for r in con.execute("PRAGMA table_info(arbeiten)")}
+    if "noten" not in acols:
+        con.execute("ALTER TABLE arbeiten ADD COLUMN noten TEXT NOT NULL DEFAULT ''")
     con.commit()
     _tls.con = con
     _tls.root = key
@@ -275,9 +279,12 @@ def get_arbeit(con, arbeit_id: str):
     return con.execute("SELECT * FROM arbeiten WHERE id=?", (arbeit_id,)).fetchone()
 
 
-def update_arbeit(con, arbeit_id: str, fach, datum, typ, titel) -> None:
-    con.execute("UPDATE arbeiten SET fach=?, datum=?, typ=?, titel=?, updated_at=? WHERE id=?",
-                (fach, datum, typ, titel, _now(), arbeit_id))
+def update_arbeit(con, arbeit_id: str, fach, datum, typ, titel, noten=None) -> None:
+    con.execute("UPDATE arbeiten SET fach=?, datum=?, typ=?, titel=?, noten=COALESCE(?, noten), updated_at=? WHERE id=?",
+                (fach, datum, typ, titel, noten, _now(), arbeit_id))
+    if noten:
+        con.execute("UPDATE documents SET noten=?, updated_at=? WHERE arbeit_id=? AND status='pruefung'",
+                    (noten, _now(), arbeit_id))
     con.commit()
 
 

@@ -113,7 +113,7 @@ async function ladeArbeit(id) {
   dirtyCards.clear();
   $("btnSaveAll").hidden = true;
   $("ar-fach").value = a.fach; $("ar-datum").value = a.datum;
-  $("ar-typ").value = a.typ; $("ar-titel").value = a.titel;
+  $("ar-typ").value = a.typ; $("ar-titel").value = a.titel; $("ar-noten").value = a.noten || "";
   const grid = $("dokuGrid");
   grid.innerHTML = "";
   $("leerDokus").hidden = d.dokumente.length > 0;
@@ -154,7 +154,7 @@ function renderDokument(grid, doc) {
       <input type="hidden" data-f="datum" value="${esc(doc.datum || a.datum)}">
       <input type="hidden" data-f="typ" value="${esc(doc.typ || a.typ)}">
       <input data-f="titel" value="${esc(doc.titel || "")}" placeholder="Bereich / Seite (z. B. Grammatik, Vokabeln, S. 2)">
-      <input data-f="noten" value="${(doc.noten || []).join(", ")}" placeholder="Note (z. B. 2)">
+      <input data-f="noten" value="${(doc.noten && doc.noten.length ? doc.noten.join(", ") : (a.noten || ""))}" placeholder="Note (z. B. 2)">
     </div>
     <div class="doku-hint">Fach/Datum/Typ kommen aus der Arbeit — pro Foto nur Bereich + Note</div>
     ${doc.rohtext ? `<details class="rohtext"><summary>Erkannter Text</summary><pre>${doc.rohtext}</pre></details>` : ""}
@@ -194,10 +194,12 @@ function renderDokument(grid, doc) {
 $("formArbeit").onsubmit = async (e) => {
   e.preventDefault();
   await post(`/api/arbeiten/${aktuelleArbeit}`, {
-    fach: $("ar-fach").value, datum: $("ar-datum").value, typ: $("ar-typ").value, titel: $("ar-titel").value,
+    fach: $("ar-fach").value, datum: $("ar-datum").value, typ: $("ar-typ").value,
+    titel: $("ar-titel").value, noten: $("ar-noten").value,
   });
-  toast("Arbeit gespeichert");
+  toast("Arbeit gespeichert — Note auf alle offenen Fotos übernommen");
   ladeArbeiten();
+  ladeArbeit(aktuelleArbeit);
 };
 $("btnArbeitLoeschen").onclick = async () => {
   if (!confirm("Diese Arbeit inkl. aller Fotos löschen?")) return;
@@ -492,6 +494,9 @@ route();
 checkOnboarding();
 setInterval(() => {
   statusLaden();
+  // nicht neu laden, während der Nutzer tippt oder ungespeicherte Änderungen offen sind
+  const tippt = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
+  if (tippt || dirtyCards.size > 0) return;
   const sicht = document.querySelector(".view:not([hidden])");
   if (sicht?.id === "view-uebersicht") ladeUebersicht();
   if (sicht?.id === "view-arbeiten") ladeArbeiten();

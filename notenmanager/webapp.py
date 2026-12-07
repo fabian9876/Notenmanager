@@ -115,7 +115,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     def arbeit_update(arbeit_id):
         d = request.get_json(silent=True) or {}
         db.update_arbeit(con, arbeit_id, d.get("fach", ""), ollama_client.normalisiere_datum(d.get("datum", "")),
-                          d.get("typ", ""), d.get("titel", ""))
+                          d.get("typ", ""), d.get("titel", ""), noten=d.get("noten") or None)
         return jsonify({"ok": True})
 
     @app.delete("/api/arbeiten/<arbeit_id>")
