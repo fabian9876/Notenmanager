@@ -17,7 +17,7 @@ object Api {
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        baseUrl = (prefs.getString("server", "http://192.168.1.20:5000") ?: "").removeSuffix("/")
+        baseUrl = (prefs.getString("server", "http://192.168.1.20:6534") ?: "").removeSuffix("/")
     }
 
     fun serverSpeichern(context: Context, url: String) {
