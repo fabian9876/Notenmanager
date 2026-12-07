@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -63,7 +64,14 @@ def db_path(root=None) -> Path:
     return Path(root or config.DATA_ROOT) / "noten.db"
 
 
+_tls = threading.local()
+
+
 def connect(root=None) -> sqlite3.Connection:
+    key = str(db_path(root).resolve())
+    con = getattr(_tls, "con", None)
+    if con is not None and getattr(_tls, "root", None) == key:
+        return con
     p = db_path(root)
     p.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(p, timeout=30)
@@ -75,7 +83,18 @@ def connect(root=None) -> sqlite3.Connection:
         if col not in cols:
             con.execute(f"ALTER TABLE documents ADD COLUMN {col} {decl}")
     con.commit()
+    _tls.con = con
+    _tls.root = key
     return con
+
+
+class ConProxy:
+    """Leitet jeden Zugriff auf die Thread-lokale Verbindung um (Waitress ist multi-threaded)."""
+    def __init__(self, root=None):
+        self._root = root
+
+    def __getattr__(self, name):
+        return getattr(connect(self._root), name)
 
 
 def default_settings() -> dict:

@@ -42,7 +42,6 @@ def verarbeite_eingang(root: Path) -> dict:
         except Exception as e:
             db.fail_document(con, doc["id"], str(e))
             fehler.append({"datei": doc["dateipfad"], "fehler": str(e)})
-    con.close()
     return {"engine": engine, "verarbeitet": verarbeitet, "fehler": fehler,
             "wartend": db.count_status(db.connect(root), "eingang")}
 
@@ -53,7 +52,6 @@ def run(root: Path = config.DATA_ROOT, interval: float | None = None) -> None:
     (root / "zur_pruefung").mkdir(parents=True, exist_ok=True)
     con = db.connect(root)
     db.migrate_legacy(con, root)
-    con.close()
     print(f"Worker laeuft. Fotos in '{root / 'eingang'}' ablegen. Strg+C zum Beenden.")
     while True:
         try:
@@ -65,7 +63,7 @@ def run(root: Path = config.DATA_ROOT, interval: float | None = None) -> None:
             db.log_run(con, ergebnis["verarbeitet"], len(ergebnis["fehler"]), ergebnis["wartend"])
             print(f"engine={ergebnis['engine']} verarbeitet={ergebnis['verarbeitet']} "
                   f"fehler={len(ergebnis['fehler'])} wartend={ergebnis['wartend']}")
-            con.close()
+
         except Exception as e:
             print(f"Worker-Fehler (laeuft weiter): {e}")
         time.sleep(iv if interval is None else interval)

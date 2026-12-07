@@ -22,7 +22,7 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
     for d in (eingang, pruefung, ablage):
         d.mkdir(parents=True, exist_ok=True)
 
-    con = db.connect(data_root)
+    con = db.ConProxy(data_root)
     db.migrate_legacy(con, data_root)
 
     def _write_exports():
