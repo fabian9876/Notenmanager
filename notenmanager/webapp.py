@@ -279,19 +279,36 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 
     @app.post("/api/update")
     def update():
-        import os, subprocess
+        import os
         if not os.path.exists("/var/run/docker.sock") or not os.path.isdir("/host"):
             return jsonify({"ok": False, "fehler": "Update im Container nicht möglich (docker.sock / Projekt-Mount fehlt). Host-seitig: git pull && docker compose up -d --build"}), 503
         try:
             import docker as docker_sdk
             client = docker_sdk.from_env()
+            # Host-Pfad des Projekt-Mounts (/host) über die eigene Container-Config ermitteln
+            src = None
+            cid = os.environ.get("HOSTNAME", "")
+            try:
+                for mt in client.containers.get(cid).attrs["Mounts"]:
+                    if mt.get("Destination") == "/host":
+                        src = mt["Source"]
+            except Exception:
+                src = None
+            if not src:
+                return jsonify({"ok": False, "fehler": "Projekt-Mount (/host) nicht als Volume erkannt — compose.yaml prüfen"}), 503
+            # 1. git pull im Repo (Helper-Container, Host-Pfad rw)
+            pull = client.containers.run(
+                "alpine/git:latest", ["-C", "/host", "pull", "--ff-only"],
+                volumes={src: {"bind": "/host", "mode": "rw"}}, remove=True)
+            # 2. Image neu bauen + Container neu starten
             out = client.containers.run(
                 "docker:compose",
                 ["compose", "--project-directory", "/host", "up", "-d", "--build"],
                 volumes={"/var/run/docker.sock": {"bind": "/var/run/docker.sock", "mode": "rw"},
-                         "/host": {"bind": "/host", "mode": "ro"}},
-                remove=True, stream=False, detach=False, timeout=600)
-            return jsonify({"ok": True, "log": out.decode(errors="replace")[-2000:]})
+                         src: {"bind": "/host", "mode": "ro"}},
+                remove=True, timeout=600)
+            return jsonify({"ok": True,
+                            "log": (pull.decode(errors="replace") + "\n" + out.decode(errors="replace"))[-2000:]})
         except Exception as e:
             return jsonify({"ok": False, "fehler": str(e)}), 500
 

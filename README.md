@@ -148,7 +148,7 @@ Sobald Immich in den Einstellungen konfiguriert ist, landet jedes **übernommene
 
 ## In-App-Update
 
-⚙ Einstellungen → **„🔄 Update installieren & neu starten"**: baut das Image aus dem aktuellen Repo neu und startet den Container neu (nutzt die `docker.sock`- und Projekt-Mounts aus `compose.yaml`; ohne Socket erscheint eine Host-Anleitung).
+⚙ Einstellungen → **„🔄 Update installieren & neu starten"**: macht **git pull im Repo + Image-Rebuild + Container-Neustart** komplett vom Handy aus (Helper-Container über `docker.sock`; braucht die Mounts aus `compose.yaml`).
 
 ## Home Assistant
 
