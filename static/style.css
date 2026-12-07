@@ -234,3 +234,13 @@ main {
 #toasts { position: fixed; bottom: 92px; left: 0; right: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 90; pointer-events: none; }
 .toast { background: var(--text); color: var(--bg); border-radius: 999px; padding: 12px 20px; font-weight: 600; font-size: 0.88rem; box-shadow: var(--shadow-lg); animation: rise 0.2s ease; }
 .toast.err { background: var(--error); color: #fff; }
+
+/* Fach-Gruppen in der Übersicht (Ordner-Look) */
+#fachGruppen { width: 100%; display: flex; flex-direction: column; }
+.fach-section { width: 100%; padding: 6px 6px 10px; margin-bottom: 14px; }
+.fach-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px 6px; }
+.fach-head b { font-size: 1.05rem; }
+.fach-ico { font-size: 1.2rem; }
+.fach-section table { width: 100%; border-collapse: collapse; font-size: 0.89rem; }
+.fach-section th { text-align: left; color: var(--text-dim); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; padding: 8px 14px; font-weight: 700; }
+.fach-section td { padding: 10px 14px; border-top: 1px solid var(--line); }

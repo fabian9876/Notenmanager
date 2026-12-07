@@ -241,7 +241,12 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 
     @app.get("/api/uebersicht")
     def uebersicht_api():
-        return jsonify(stats.uebersicht_aus_eintraege(db.alle_ablage_rows(con)))
+        rows = []
+        for r in db.alle_ablage_rows(con):
+            r = dict(r)
+            r["noten"] = [n for n in r["noten"].split(";") if n]
+            rows.append(r)
+        return jsonify(stats.uebersicht_aus_eintraege(rows))
 
     @app.get("/api/export.csv")
     def export_csv():

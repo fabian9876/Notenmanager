@@ -254,23 +254,34 @@ function filterUndRender() {
   const fach = $("fFach").value, typ = $("fTyp").value;
   const rows = uebersichtAlle.filter((e) =>
     (!fach || e.fach === fach) && (!typ || e.typ === typ) &&
-    (!text || `${e.titel} ${e.noten}`.toLowerCase().includes(text)));
-  const body = $("tabelleBody");
-  body.innerHTML = "";
+    (!text || `${e.titel} ${Array.isArray(e.noten) ? e.noten.join(" ") : e.noten}`.toLowerCase().includes(text)));
+  const cont = $("fachGruppen");
+  cont.innerHTML = "";
   $("leerUe").hidden = rows.length > 0;
-  for (const e of rows) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${e.datum || "–"}</td><td>${e.fach}</td><td>${e.typ}</td>` +
-      `<td>${e.titel}</td><td class="noten-zelle">${(e.noten || []).join(", ") || "–"}</td>`;
-    const td = document.createElement("td");
-    const btn = document.createElement("button");
-    btn.className = "del-btn"; btn.textContent = "🗑"; btn.title = "Löschen";
-    btn.onclick = async () => {
-      if (!confirm(`„${e.titel}" löschen?`)) return;
-      await fetch(`/api/dokumente/${e.id}`, { method: "DELETE" });
-      ladeUebersicht();
-    };
-    td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
+  const gruppen = {};
+  for (const e of rows) (gruppen[e.fach || "Sonstiges"] = gruppen[e.fach || "Sonstiges"] || []).push(e);
+  for (const [f, eintraege] of Object.entries(gruppen).sort((a, b) => a[0].localeCompare(b[0]))) {
+    const sec = document.createElement("div");
+    sec.className = "fach-section karte";
+    sec.innerHTML = `<div class="fach-head"><span class="fach-ico">📁</span><b>${f}</b><span class="chip">${eintraege.length}×</span></div>
+      <table><thead><tr><th>Datum</th><th>Typ</th><th>Titel</th><th>Noten</th><th></th></tr></thead>
+      <tbody></tbody></table>`;
+    const body = sec.querySelector("tbody");
+    for (const e of eintraege) {
+      const noten = Array.isArray(e.noten) ? e.noten.join(", ") : (e.noten || "–");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${e.datum || "–"}</td><td>${e.typ}</td><td>${e.titel}</td><td class="noten-zelle">${noten || "–"}</td>`;
+      const td = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.className = "del-btn"; btn.textContent = "🗑"; btn.title = "Löschen";
+      btn.onclick = async () => {
+        if (!confirm(`„${e.titel}" löschen?`)) return;
+        await fetch(`/api/dokumente/${e.id}`, { method: "DELETE" });
+        ladeUebersicht();
+      };
+      td.appendChild(btn); tr.appendChild(td); body.appendChild(tr);
+    }
+    cont.appendChild(sec);
   }
 }
 async function ladeUebersicht() {

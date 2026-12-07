@@ -89,13 +89,8 @@
         <select id="fTyp"><option value="">alle Typen</option></select>
         <a class="csv-link" href="/api/export.csv" download="noten.csv">⬇ CSV</a>
       </div>
-      <div class="tabelle">
-        <table>
-          <thead><tr><th>Datum</th><th>Fach</th><th>Typ</th><th>Titel</th><th>Noten</th><th></th></tr></thead>
-          <tbody id="tabelleBody"></tbody>
-        </table>
-        <div id="leerUe" hidden>Noch keine einsortierten Arbeiten.</div>
-      </div>
+      <div id="fachGruppen"></div>
+      <div id="leerUe" class="leer-hinweis" hidden>Noch keine einsortierten Arbeiten.</div>
     </section>
 
     <section class="view" id="view-einstellungen" hidden>
