@@ -52,8 +52,10 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),
             "worker_alive": db.worker_alive(con),
+            "worker_last_run": db.last_run(con),
             "offen": db.count_status(con, "pruefung"),
             "wartend_im_eingang": db.count_status(con, "eingang"),
+            "fehler_gesamt": db.count_status(con, "fehler"),
             "watcher_fehler": db.recent_fehler(con),
         })
 

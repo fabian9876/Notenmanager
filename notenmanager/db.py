@@ -20,12 +20,17 @@ CREATE TABLE IF NOT EXISTS documents (
   dateipfad TEXT NOT NULL DEFAULT '',
   engine TEXT NOT NULL DEFAULT '',
   fehler TEXT NOT NULL DEFAULT '',
+  attempts INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_documents_status ON documents(status);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS worker_heartbeat (id INTEGER PRIMARY KEY CHECK (id = 1), ts TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS worker_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL, verarbeitet INTEGER NOT NULL, fehler INTEGER NOT NULL, wartend INTEGER NOT NULL
+);
 """
 
 ENV_MAP = {
@@ -55,6 +60,10 @@ def connect(root=None) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(documents)")}
+    if "attempts" not in cols:
+        con.execute("ALTER TABLE documents ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+        con.commit()
     return con
 
 
@@ -158,10 +167,16 @@ def update_fields(con, doc_id: str, fach, datum, typ, titel) -> None:
     con.commit()
 
 
+MAX_ATTEMPTS = 3
+
+
 def fail_document(con, doc_id: str, fehler: str) -> None:
+    row = con.execute("SELECT attempts FROM documents WHERE id=?", (doc_id,)).fetchone()
+    attempts = (row["attempts"] if row else 0) + 1
+    status = "eingang" if attempts < MAX_ATTEMPTS else "fehler"
     con.execute(
-        "UPDATE documents SET status='eingang', fehler=?, updated_at=? WHERE id=?",
-        (fehler[:500], _now(), doc_id))
+        "UPDATE documents SET status=?, fehler=?, attempts=?, updated_at=? WHERE id=?",
+        (status, fehler[:500], attempts, _now(), doc_id))
     con.commit()
 
 
@@ -211,6 +226,18 @@ def delete_document(con, doc_id: str) -> bool:
     cur = con.execute("DELETE FROM documents WHERE id=?", (doc_id,))
     con.commit()
     return cur.rowcount > 0
+
+
+def log_run(con, verarbeitet: int, fehler: int, wartend: int) -> None:
+    con.execute("INSERT INTO worker_runs(ts, verarbeitet, fehler, wartend) VALUES(?, ?, ?, ?)",
+                (_now(), verarbeitet, fehler, wartend))
+    con.execute("DELETE FROM worker_runs WHERE id NOT IN (SELECT id FROM worker_runs ORDER BY id DESC LIMIT 20)")
+    con.commit()
+
+
+def last_run(con):
+    row = con.execute("SELECT * FROM worker_runs ORDER BY id DESC LIMIT 1").fetchone()
+    return dict(row) if row else None
 
 
 def set_heartbeat(con) -> None:

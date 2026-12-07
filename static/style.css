@@ -1,15 +1,15 @@
 :root {
-  --bg: #100e17;
-  --surface: #1d1b26;
-  --surface-2: #2a2738;
-  --primary: #cfbcff;
-  --primary-strong: #6750a4;
-  --on-primary: #381e72;
+  --bg: #171009;
+  --surface: #251a10;
+  --surface-2: #362619;
+  --primary: #ffb26b;
+  --primary-strong: #8a4d00;
+  --on-primary: #4a2800;
   --accent: #d8f34e;
   --error: #ffb4ab;
   --error-strong: #93000a;
-  --text: #e9e6f2;
-  --text-dim: #b6b0c8;
+  --text: #f5ece2;
+  --text-dim: #c4b3a1;
   --radius-xl: 28px;
   --radius-lg: 20px;
   --radius-md: 14px;
@@ -21,8 +21,8 @@ body {
   margin: 0;
   font-family: "Roboto Flex", "Segoe UI", system-ui, sans-serif;
   background:
-    radial-gradient(1200px 500px at 80% -10%, rgba(103, 80, 164, 0.45), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(216, 243, 78, 0.08), transparent 60%),
+    radial-gradient(1200px 500px at 80% -10%, rgba(232, 113, 10, 0.35), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(216, 243, 78, 0.07), transparent 60%),
     var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -312,9 +312,9 @@ main { padding-bottom: 90px; }
   position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5;
   animation: blobfloat 12s ease-in-out infinite alternate;
 }
-.setup-blobs i:nth-child(1) { width: 340px; height: 340px; background: #6750a4; top: -80px; right: -60px; }
-.setup-blobs i:nth-child(2) { width: 280px; height: 280px; background: #d8f34e; opacity: 0.12; bottom: -60px; left: -80px; animation-delay: -4s; }
-.setup-blobs i:nth-child(3) { width: 200px; height: 200px; background: #cfbcff; opacity: 0.25; top: 40%; left: 55%; animation-delay: -8s; }
+.setup-blobs i:nth-child(1) { width: 340px; height: 340px; background: #e8710a; top: -80px; right: -60px; }
+.setup-blobs i:nth-child(2) { width: 280px; height: 280px; background: #ffb26b; opacity: 0.15; bottom: -60px; left: -80px; animation-delay: -4s; }
+.setup-blobs i:nth-child(3) { width: 200px; height: 200px; background: #d8f34e; opacity: 0.18; top: 40%; left: 55%; animation-delay: -8s; }
 @keyframes blobfloat {
   from { transform: translate(0, 0) scale(1); }
   to   { transform: translate(30px, -40px) scale(1.15); }

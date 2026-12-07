@@ -51,6 +51,15 @@ class TestDb(unittest.TestCase):
         db.save_settings(self.con, {"immich_api_key": ""})
         self.assertEqual(db.load_settings(self.con)["immich_api_key"], "geheim")
 
+    def test_retry_bis_fehler_status(self):
+        db.insert_document(self.con, doc_id="r1", hash="hr", dateipfad="r.jpg")
+        for i in range(3):
+            db.claim_eingang(self.con)
+            db.fail_document(self.con, "r1", f"versuch {i+1} kaputt")
+        row = db.get_document(self.con, "r1")
+        self.assertEqual(row["status"], "fehler")
+        self.assertEqual(row["attempts"], 3)
+
     def test_heartbeat(self):
         self.assertFalse(db.worker_alive(self.con))
         db.set_heartbeat(self.con)

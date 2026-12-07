@@ -62,6 +62,7 @@ def run(root: Path = config.DATA_ROOT, interval: float | None = None) -> None:
             iv = interval if interval is not None else s["intervall"]
             db.set_heartbeat(con)
             ergebnis = verarbeite_eingang(root)
+            db.log_run(con, ergebnis["verarbeitet"], len(ergebnis["fehler"]), ergebnis["wartend"])
             print(f"engine={ergebnis['engine']} verarbeitet={ergebnis['verarbeitet']} "
                   f"fehler={len(ergebnis['fehler'])} wartend={ergebnis['wartend']}")
             con.close()

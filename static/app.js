@@ -79,6 +79,7 @@ function renderSetup() {
 }
 
 async function closeSetup(finished) {
+  try {
   if (finished) {
     const d = {};
     d.ocr_engine = setupState.engine;
@@ -90,7 +91,9 @@ async function closeSetup(finished) {
   } else {
     await post("/api/einstellungen", { onboarding_done: "1" }).catch(() => {});
   }
-  $("setupOverlay").hidden = true;
+  } finally {
+    $("setupOverlay").hidden = true;
+  }
   toast(finished ? "Alles eingerichtet! 🎉" : "Setup übersprungen — jederzeit in den Einstellungen");
   statusLaden();
 }
