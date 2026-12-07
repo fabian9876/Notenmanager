@@ -43,7 +43,9 @@ window.addEventListener("popstate", route);
 /* ---------- Status ---------- */
 async function statusLaden() {
   const s = await (await fetch("/api/status")).json();
-  const engine = s.engine === "tesseract"
+  const engine = s.engine === "off"
+    ? "✍️ manuell"
+    : s.engine === "tesseract"
     ? (s.ocr_bereit ? "🟢 OCR bereit" : "🔴 Tesseract fehlt")
     : s.engine === "immich"
       ? (s.immich ? "🟢 Immich OCR" : "🔴 Immich aus")
@@ -331,6 +333,7 @@ function renderSetup() {
     $("setupNext").textContent = "Los geht's →";
   } else if (s === 1) {
     const opts = [
+      ["off", "✍️", "Nur manuell", "Fotos sammeln, alles selbst eintragen — am schnellsten"],
       ["immich", "📸", "Immich ML-OCR", "Nutzt deinen Immich-Server — beste Erkennung"],
       ["tesseract", "🐳", "Tesseract (lokal)", "Läuft komplett in diesem Container"],
       ["ollama", "🦙", "Ollama Vision", "Externes Vision-Modell auf deinem PC"],

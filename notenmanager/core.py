@@ -42,7 +42,13 @@ def process_pending(root: Path) -> dict:
         try:
             if not datei.exists():
                 raise FileNotFoundError("Datei nicht mehr im Eingang")
-            eintrag = ocr_engine.analysiere_datei(datei, s, config.TYPEN)
+            if s.get("ocr_engine") == "off":
+                arbeit = db.get_arbeit(con, doc["arbeit_id"])
+                eintrag = {"fach": arbeit["fach"] if arbeit else "", "datum": arbeit["datum"] if arbeit else "",
+                           "typ": arbeit["typ"] if arbeit else "", "titel": arbeit["titel"] if arbeit else "",
+                           "noten": [], "rohtext": ""}
+            else:
+                eintrag = ocr_engine.analysiere_datei(datei, s, config.TYPEN)
             eintrag["id"] = doc["id"]
             eintrag["datei"] = f"{doc['id']}.jpg"
             pruefung = root / "zur_pruefung"

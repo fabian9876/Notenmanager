@@ -65,6 +65,18 @@ class TestCoreEndToEnd(unittest.TestCase):
         self.assertAlmostEqual(u["faecher"]["Mathe"]["durchschnitt"], (2.0 + 1.0) / 2, places=2)
         self.assertTrue((self.tmp / "Notenmanager" / "index.csv").exists())
 
+    def test_engine_off_kein_ocr(self):
+        con2 = db.connect(self.tmp)
+        db.save_settings(con2, {"ocr_engine": "off"})
+        arbeit = db.create_arbeit(con2, fach="Deutsch", datum="2025-05-01", typ="Zeugnis", titel="Halbjahr")
+        core.handle_upload(self.tmp, arbeit["id"], "Z.jpg", b"foto-zeugnis")
+        res = core.process_pending(self.tmp)
+        self.assertEqual(res["verarbeitet"], 1)
+        doc = db.dokumente_der_arbeit(con2, arbeit["id"])[0]
+        self.assertEqual(doc["fach"], "Deutsch")
+        self.assertEqual(doc["noten"], "")
+        self.assertEqual(doc["status"], "pruefung")
+
 
 if __name__ == "__main__":
     unittest.main()
