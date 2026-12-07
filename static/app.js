@@ -18,6 +18,8 @@ const TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"];
 
 /* ---------- Router ---------- */
 let aktuelleArbeit = null;
+let aktuelleArbeitData = null;
+const dirtyCards = new Set();
 
 function route() {
   const p = location.pathname;
@@ -107,6 +109,9 @@ async function ladeArbeit(id) {
   const d = await (await fetch(`/api/arbeiten/${id}`)).json();
   if (!d.arbeit) { toast("Arbeit nicht gefunden", true); history.pushState({}, "", "/"); route(); return; }
   const a = d.arbeit;
+  aktuelleArbeitData = a;
+  dirtyCards.clear();
+  $("btnSaveAll").hidden = true;
   $("ar-fach").value = a.fach; $("ar-datum").value = a.datum;
   $("ar-typ").value = a.typ; $("ar-titel").value = a.titel;
   const grid = $("dokuGrid");
@@ -115,35 +120,52 @@ async function ladeArbeit(id) {
   for (const doc of d.dokumente) renderDokument(grid, doc);
 }
 
+function saveAll() {
+  const cards = document.querySelectorAll(".doku-card.dirty");
+  cards.forEach((card) => {
+    const docId = card.dataset.doc;
+    const felder = {};
+    card.querySelectorAll("[data-f]").forEach((el) => { felder[el.dataset.f] = el.value; });
+    post(`/api/dokumente/${docId}/felder`, felder);
+  });
+  if (cards.length) toast(`${cards.length} Dokument(e) gespeichert`);
+  dirtyCards.clear();
+  $("btnSaveAll").hidden = true;
+  setTimeout(() => ladeArbeit(aktuelleArbeit), 400);
+}
+$("btnSaveAll").onclick = saveAll;
+
 function renderDokument(grid, doc) {
+  const a = aktuelleArbeitData || {};
   const card = document.createElement("div");
   card.className = "doku-card karte";
+  card.dataset.doc = doc.id;
   const offen = doc.status === "pruefung";
+  const esc = (s) => String(s ?? "").replace(/"/g, "&quot;");
   card.innerHTML = `
     ${doc.bild ? `<img src="${doc.bild}" alt="">` : `<div class="arbeit-placeholder">🗒</div>`}
     <div class="doku-felder">
-      <input data-f="fach" value="${doc.fach || ""}" placeholder="Fach">
-      <input data-f="datum" value="${doc.datum || ""}" placeholder="Datum">
-      <select data-f="typ">${TYPEN.map((t) => `<option ${t === doc.typ ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <input data-f="titel" value="${doc.titel || ""}" placeholder="Titel">
-      <input data-f="noten" value="${(doc.noten || []).join(", ")}" placeholder="Noten">
+      <input data-f="fach" value="${esc(doc.fach || a.fach)}" placeholder="Fach">
+      <input data-f="datum" value="${esc(doc.datum || a.datum)}" placeholder="Datum">
+      <select data-f="typ">${TYPEN.map((t) => `<option ${t === (doc.typ || a.typ) ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <input data-f="titel" value="${esc(doc.titel || a.titel)}" placeholder="Titel">
+      <input data-f="noten" value="${(doc.noten || []).join(", ")}" placeholder="Note">
     </div>
+    <div class="doku-hint">aus der Arbeit vorbefüllt — bei Bedarf anpassen</div>
     ${doc.rohtext ? `<details class="rohtext"><summary>Erkannter Text</summary><pre>${doc.rohtext}</pre></details>` : ""}
     <div class="doku-actions">
-      <button type="button" class="btn-save">💾 Speichern</button>
       ${offen ? `<button type="button" class="btn-ok">✔ Übernehmen</button>` : ""}
       <button type="button" class="btn-re">🤖 Erneut</button>
       <button type="button" class="btn-del">🗑</button>
     </div>`;
-  card.querySelector(".btn-save").onclick = async () => {
-    const felder = {};
-    card.querySelectorAll("[data-f]").forEach((el) => {
-      felder[el.dataset.f] = el.dataset.f === "noten" ? el.value : el.value;
+  card.querySelectorAll("[data-f]").forEach((el) => {
+    el.addEventListener("input", () => {
+      card.classList.add("dirty");
+      dirtyCards.add(doc.id);
+      $("btnSaveAll").hidden = dirtyCards.size === 0;
+      $("btnSaveAll").textContent = `💾 ${dirtyCards.size} Änderung(en) speichern`;
     });
-    const r = await post(`/api/dokumente/${doc.id}/felder`, felder);
-    toast(r.ok ? "Gespeichert" : "Fehler", !r.ok);
-    if (r.ok) ladeArbeit(aktuelleArbeit);
-  };
+  });
   const ok = card.querySelector(".btn-ok");
   if (ok) ok.onclick = async () => {
     await post(`/api/dokumente/${doc.id}/uebernehmen`, {});
