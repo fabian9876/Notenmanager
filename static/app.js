@@ -389,6 +389,22 @@ $("btnSetupNeu").onclick = async () => {
   await post("/api/einstellungen", { onboarding_done: "0" });
   location.reload();
 };
+$("btnUpdate").onclick = async () => {
+  $("btnUpdate").disabled = true;
+  $("updateMsg").textContent = "Update läuft — baut Image neu und startet Container neu …";
+  try {
+    const r = await post("/api/update", {});
+    const d = await r.json();
+    $("updateMsg").textContent = d.ok
+      ? "✔ Update fertig — Container startet neu, Seite lädt gleich neu …"
+      : "⚠ " + (d.fehler || "unbekannter Fehler");
+    if (d.ok) setTimeout(() => location.reload(), 12000);
+  } catch (e) {
+    $("updateMsg").textContent = "⚠ " + e.message;
+  } finally {
+    $("btnUpdate").disabled = false;
+  }
+};
 
 /* ---------- Setup-Assistent ---------- */
 const setupState = { step: 0, engine: "tesseract" };

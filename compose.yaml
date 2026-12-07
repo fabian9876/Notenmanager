@@ -15,6 +15,8 @@ services:
       NM_INTERVALL: "10"
     volumes:
       - ./data:/data
+      - .:/host
+      - /var/run/docker.sock:/var/run/docker.sock
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

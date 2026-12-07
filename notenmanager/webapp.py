@@ -277,6 +277,24 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         db.save_settings(con, request.get_json(silent=True) or {})
         return jsonify({"ok": True, "aktuell": db.masked_settings(con)})
 
+    @app.post("/api/update")
+    def update():
+        import os, subprocess
+        if not os.path.exists("/var/run/docker.sock") or not os.path.isdir("/host"):
+            return jsonify({"ok": False, "fehler": "Update im Container nicht möglich (docker.sock / Projekt-Mount fehlt). Host-seitig: git pull && docker compose up -d --build"}), 503
+        try:
+            import docker as docker_sdk
+            client = docker_sdk.from_env()
+            out = client.containers.run(
+                "docker:compose",
+                ["compose", "--project-directory", "/host", "up", "-d", "--build"],
+                volumes={"/var/run/docker.sock": {"bind": "/var/run/docker.sock", "mode": "rw"},
+                         "/host": {"bind": "/host", "mode": "ro"}},
+                remove=True, stream=False, detach=False, timeout=600)
+            return jsonify({"ok": True, "log": out.decode(errors="replace")[-2000:]})
+        except Exception as e:
+            return jsonify({"ok": False, "fehler": str(e)}), 500
+
     @app.get("/api/einstellungen/test")
     def einstellungen_test():
         s = db.load_settings(con)
