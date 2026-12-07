@@ -73,6 +73,14 @@ def sync_in_album(immich_url: str, api_key: str, fach: str, dateipfad) -> dict:
     return {"ok": True, "assetId": asset_id, "albumId": album_id}
 
 
+def _post(url: str, api_key: str, payload: dict, timeout: float = 60.0):
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode(), method="POST",
+        headers={"x-api-key": api_key, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, r.read()
+
+
 def _get(url: str, api_key: str, timeout: float = 60.0) -> bytes:
     req = urllib.request.Request(url, headers={"x-api-key": api_key})
     with urllib.request.urlopen(req, timeout=timeout) as r:
