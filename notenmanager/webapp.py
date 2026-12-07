@@ -180,8 +180,16 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
             ziel = core.confirm(data_root, doc_id)
         except ValueError as e:
             return jsonify({"ok": False, "fehler": str(e)}), 404
+        immich_res = None
+        s = db.load_settings(con)
+        if immich_client.ist_konfiguriert(s["immich_url"], s["immich_api_key"]) and ziel.suffix.lower() != ".txt":
+            try:
+                immich_res = immich_client.sync_in_album(s["immich_url"], s["immich_api_key"],
+                                                        db.get_document(con, doc_id)["fach"], ziel)
+            except Exception as e:
+                immich_res = {"ok": False, "fehler": str(e)}
         _write_exports()
-        return jsonify({"ok": True, "ziel": str(ziel)})
+        return jsonify({"ok": True, "ziel": str(ziel), "immich": immich_res})
 
     @app.post("/api/dokumente/<doc_id>/erneut")
     def dokument_erneut(doc_id):

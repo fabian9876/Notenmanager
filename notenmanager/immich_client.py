@@ -8,6 +8,71 @@ def ist_konfiguriert(immich_url: str, api_key: str) -> bool:
     return bool(immich_url and api_key)
 
 
+def _post_multipart(immich_url: str, api_key: str, path: str, felder: dict, datei_feld: str, datei_name: str, data: bytes):
+    import uuid as _uuid
+    boundary = _uuid.uuid4().hex
+    body = b""
+    for k, v in felder.items():
+        body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode()
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"{datei_feld}\"; filename=\"{datei_name}\"\r\nContent-Type: application/octet-stream\r\n\r\n".encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        f"{immich_url.rstrip('/')}{path}", data=body, method="POST",
+        headers={"x-api-key": api_key, "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.status, r.read()
+
+
+def album_fuer_fach(immich_url: str, api_key: str, fach: str) -> str:
+    """Album-ID fürs Fach — wird angelegt, falls es nicht existiert."""
+    name = f"Noten – {fach}"
+    for a in json.loads(_get(f"{immich_url.rstrip('/')}/api/albums", api_key)):
+        if a.get("albumName") == name:
+            return a["id"]
+    _, raw = _post(f"{immich_url.rstrip('/')}/api/albums", api_key,
+                   {"albumName": name, "description": "Vom Notenmanager einsortiert"})
+    return json.loads(raw)["id"]
+
+
+def asset_hochladen(immich_url: str, api_key: str, dateipfad, ziel_name: str):
+    """Lädt eine Datei nach Immich hoch (oder findet Duplikat per Checksum). Rückgabe: assetId."""
+    import base64, hashlib
+    from datetime import datetime, timezone
+    data = Path(dateipfad).read_bytes()
+    checksum = base64.b64encode(hashlib.sha1(data).digest()).decode()
+    try:
+        gef = json.loads(_get(f"{immich_url.rstrip('/')}/api/assets?checksum={checksum}", api_key))
+        if gef:
+            return gef[0]["id"]
+    except Exception:
+        pass
+    now = datetime.now(timezone.utc).isoformat()
+    _, raw = _post_multipart(
+        immich_url, api_key, "/api/assets",
+        {"deviceAssetId": f"notenmanager-{checksum[:16]}", "deviceId": "notenmanager",
+         "assetType": "IMAGE", "fileCreatedAt": now, "fileModifiedAt": now, "isFavorite": "false"},
+        "assetData", ziel_name, data)
+    return json.loads(raw)["id"]
+
+
+def asset_zu_album(immich_url: str, api_key: str, album_id: str, asset_id: str) -> None:
+    req = urllib.request.Request(
+        f"{immich_url.rstrip('/')}/api/albums/{album_id}/assets",
+        data=json.dumps({"ids": [asset_id]}).encode(), method="PUT",
+        headers={"x-api-key": api_key, "Content-Type": "application/json"})
+    urllib.request.urlopen(req, timeout=60).read()
+
+
+def sync_in_album(immich_url: str, api_key: str, fach: str, dateipfad) -> dict:
+    """Foto in das Fach-Album in Immich legen. Liefert {ok, assetId, albumId}."""
+    if not ist_konfiguriert(immich_url, api_key):
+        return {"ok": False, "fehler": "Immich nicht konfiguriert"}
+    fach = fach or "Sonstiges"
+    album_id = album_fuer_fach(immich_url, api_key, fach)
+    asset_id = asset_hochladen(immich_url, api_key, dateipfad, Path(dateipfad).name)
+    asset_zu_album(immich_url, api_key, album_id, asset_id)
+    return {"ok": True, "assetId": asset_id, "albumId": album_id}
+
+
 def _get(url: str, api_key: str, timeout: float = 60.0) -> bytes:
     req = urllib.request.Request(url, headers={"x-api-key": api_key})
     with urllib.request.urlopen(req, timeout=timeout) as r:

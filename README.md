@@ -142,6 +142,10 @@ Alles bequem in der Web-App unter **⚙ Einstellungen** (gespeichert in der DB) 
 | `NM_OCR_MAX_WIDTH` | max. OCR-Breite in px (Pi-Tuning) | `1600` |
 | `NM_DATA_DIR` | Datenverzeichnis | `/data` im Container |
 
+## Immich-Integration (Alben pro Fach)
+
+Sobald Immich in den Einstellungen konfiguriert ist, landet jedes **übernommene Foto automatisch in einem Immich-Album** `Noten – <Fach>` (wird automatisch angelegt) — in Immich siehst du also pro Fach einen eigenen Ordner/Alben-Eintrag. Duplikate werden per Checksum erkannt.
+
 ## Home Assistant
 
 Nach jedem Eintrag wird `./data/export/` aktualisiert:
