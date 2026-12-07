@@ -321,13 +321,48 @@ $("fTyp").onchange = filterUndRender;
 $("verlaufZu").onclick = () => { $("verlaufBox").hidden = true; };
 
 /* ---------- Einstellungen ---------- */
+let settingsFaecher = [];
+const FACH_VORSCHLAEGE = ["Mathematik", "Deutsch", "Englisch", "Französisch", "Spanisch", "Latein",
+  "Biologie", "Chemie", "Physik", "Informatik", "Geschichte", "Geografie", "Politik",
+  "Gemeinschaftskunde", "Ethik", "Religion", "Kunst", "Musik", "Sport", "Wirtschaft", "Technik"];
+
+function renderFachChips() {
+  const c = $("faecherChips");
+  c.innerHTML = "";
+  for (const f of settingsFaecher) {
+    const chip = document.createElement("span");
+    chip.className = "chip fach-chip";
+    chip.innerHTML = `<b>${f}</b>`;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "chip-x"; x.textContent = "✕";
+    x.onclick = () => { settingsFaecher = settingsFaecher.filter((g) => g !== f); renderFachChips(); };
+    chip.appendChild(x);
+    c.appendChild(chip);
+  }
+}
+
+$("btnFachAdd").onclick = () => {
+  const v = $("faecherNeu").value.trim();
+  if (v && !settingsFaecher.includes(v)) { settingsFaecher.push(v); renderFachChips(); }
+  $("faecherNeu").value = "";
+};
+$("faecherNeu").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnFachAdd").click(); } });
+
 async function ladeSettings() {
   const s = await (await fetch("/api/einstellungen")).json();
   $("ollama_url").value = s.ollama_url || "";
   $("model").value = s.model || "";
   $("ocr_engine").value = s.ocr_engine || "tesseract";
   $("intervall").value = s.intervall || 10;
-  $("faecher").value = Array.isArray(s.faecher) ? s.faecher.join(", ") : "";
+  settingsFaecher = Array.isArray(s.faecher) ? [...s.faecher] : [];
+  renderFachChips();
+  const dl = $("fachVorschlaege");
+  dl.innerHTML = "";
+  for (const f of FACH_VORSCHLAEGE) {
+    if (!settingsFaecher.includes(f)) {
+      const o = document.createElement("option"); o.value = f; dl.appendChild(o);
+    }
+  }
   $("immich_url").value = s.immich_url || "";
   $("immich_api_key").value = s.immich_api_key || "";
 }
@@ -336,7 +371,7 @@ $("formSettings").onsubmit = async (e) => {
   const r = await post("/api/einstellungen", {
     ollama_url: $("ollama_url").value.trim(), model: $("model").value.trim(),
     ocr_engine: $("ocr_engine").value, intervall: parseInt($("intervall").value, 10) || 10,
-    faecher: $("faecher").value.split(",").map((f) => f.trim()).filter(Boolean),
+    faecher: settingsFaecher,
     immich_url: $("immich_url").value.trim(), immich_api_key: $("immich_api_key").value,
   });
   $("msg").textContent = r.ok ? "Gespeichert." : "Fehler beim Speichern.";

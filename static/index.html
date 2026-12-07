@@ -113,8 +113,15 @@
         <label>Worker-Intervall (Sekunden)
           <input id="intervall" type="number" min="5" step="5">
         </label>
-        <label>Fächer (kommagetrennt, für OCR-Erkennung)
-          <input id="faecher" type="text">
+        <label>Fächer (für die OCR-Erkennung)
+          <div class="fach-editor">
+            <div id="faecherChips" class="chips" style="margin-top:8px"></div>
+            <div class="fach-add">
+              <input id="faecherNeu" type="text" placeholder="Fach hinzufügen …" list="fachVorschlaege">
+              <datalist id="fachVorschlaege"></datalist>
+              <button type="button" id="btnFachAdd">＋</button>
+            </div>
+          </div>
         </label>
         <label>Immich-URL (leer = aus)
           <input id="immich_url" type="text" placeholder="http://192.168.1.20:2283">
