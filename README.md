@@ -146,6 +146,10 @@ Alles bequem in der Web-App unter **⚙ Einstellungen** (gespeichert in der DB) 
 
 Sobald Immich in den Einstellungen konfiguriert ist, landet jedes **übernommene Foto automatisch in einem Immich-Album** `Noten – <Fach>` (wird automatisch angelegt) — in Immich siehst du also pro Fach einen eigenen Ordner/Alben-Eintrag. Duplikate werden per Checksum erkannt.
 
+## In-App-Update
+
+⚙ Einstellungen → **„🔄 Update installieren & neu starten"**: baut das Image aus dem aktuellen Repo neu und startet den Container neu (nutzt die `docker.sock`- und Projekt-Mounts aus `compose.yaml`; ohne Socket erscheint eine Host-Anleitung).
+
 ## Home Assistant
 
 Nach jedem Eintrag wird `./data/export/` aktualisiert:
