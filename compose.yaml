@@ -4,6 +4,8 @@ services:
   notenmanager:
     build: .
     container_name: notenmanager
+    group_add:
+      - "${DOCKER_GID:-999}"
     ports:
       - "6534:6534"
     environment:

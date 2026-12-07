@@ -219,6 +219,7 @@ python -m notenmanager.webapp          # Web-App lokal auf :6534
 | Buttons reagieren nicht / Setup startet nicht | Browser-Cache: `Strg+Shift+R`; Handy-App neu zum Home-Bildschirm hinzufügen (SW v2.1.0) |
 | Datei hängt in „wartend“ | rote ⚠-Meldung in der App bzw. `docker logs notenmanager` zeigt den Grund; Worker retried 3× automatisch |
 | OCR erkennt nichts | Engine wechseln (⚙) oder Foto besser machen (Licht, flach, scharf); Rohtext in der Karte aufklappen |
+| Update-Button: `Permission denied` am Docker-Socket | `.env` anlegen: `echo "DOCKER_GID=$(getent group docker | cut -d: -f3)" > .env` (siehe `.env.example`), dann `docker compose up -d` neu |
 | Ollama/Immich nicht erreichbar | ⚙ → „Verbindungen testen"; URLs in `compose.yaml` / Einstellungen prüfen |
 
 ## Datenschutz
