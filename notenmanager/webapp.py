@@ -133,41 +133,25 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         files = request.files.getlist("fotos")
         if not files:
             return jsonify({"ok": False, "fehler": "keine Dateien"}), 400
-        hochgeladen, dup = [], 0
+        from notenmanager import core
+        hochgeladen, dup = 0, 0
         for f in files:
-            name = secure_filename(f.filename or "foto.jpg")
-            if Path(name).suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
-                continue
-            data = f.read()
-            h = hashlib.sha256(data).hexdigest()
-            if db.hash_exists(con, h):
+            r = core.handle_upload(data_root, arbeit_id, f.filename or "foto.jpg", f.read())
+            if r.get("ok"):
+                hochgeladen += 1
+            elif r.get("duplikat"):
                 dup += 1
-                continue
-            ziel_name = f"{uuid.uuid4().hex[:8]}_{name}"
-            (eingang / ziel_name).write_bytes(data)
-            db.insert_document(con, doc_id=ziel_name.split("_")[0], hash=h, dateipfad=ziel_name, arbeit_id=arbeit_id)
-            hochgeladen.append(ziel_name)
-        return jsonify({"ok": True, "hochgeladen": len(hochgeladen), "duplikate": dup})
+        return jsonify({"ok": True, "hochgeladen": hochgeladen, "duplikate": dup})
 
     @app.post("/api/arbeiten/<arbeit_id>/notiz")
     def arbeit_notiz(arbeit_id):
-        a = db.get_arbeit(con, arbeit_id)
-        if not a:
-            return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
+        from notenmanager import core
         d = request.get_json(silent=True) or {}
-        noten = d.get("noten")
-        if isinstance(noten, str):
-            noten = [n.strip() for n in noten.split(",") if n.strip()]
-        eintrag = ollama_client.normalisiere_eintrag(
-            {"fach": a["fach"] or d.get("fach", ""), "datum": a["datum"] or d.get("datum", ""),
-             "typ": a["typ"] or "Notiz", "titel": d.get("titel") or "Notiz", "noten": noten}, config.TYPEN)
-        doc_id = uuid.uuid4().hex[:12]
-        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, dir=data_root, encoding="utf-8") as tf:
-            tf.write(f"{eintrag['titel']}\nFach: {eintrag['fach']}\nDatum: {eintrag['datum'] or 'unbekannt'}\n"
-                     f"Typ: {eintrag['typ']}\nNoten: {', '.join(eintrag['noten']) or '-'}\n(manuell eingetragen)\n")
-            tmp = Path(tf.name)
-        db.insert_document(con, doc_id=doc_id, hash=None, dateipfad=tmp.name, status="wird_verarbeitet", arbeit_id=arbeit_id)
-        ziel = sorter.in_ablage(con, ablage, eintrag, tmp, doc_id)
+        try:
+            ziel = core.manual_note(data_root, arbeit_id, d.get("titel") or "Notiz",
+                                    d.get("noten"), d.get("fach", ""), d.get("datum", ""))
+        except ValueError as e:
+            return jsonify({"ok": False, "fehler": str(e)}), 404
         _write_exports()
         return jsonify({"ok": True, "ziel": str(ziel)})
 
@@ -191,12 +175,11 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 
     @app.post("/api/dokumente/<doc_id>/uebernehmen")
     def dokument_uebernehmen(doc_id):
-        row = db.get_document(con, doc_id)
-        if not row or row["status"] != "pruefung":
-            return jsonify({"ok": False, "fehler": "nicht in Prüfung"}), 404
-        quelle = pruefung / row["dateipfad"]
-        eintrag = {"fach": row["fach"], "datum": row["datum"], "typ": row["typ"], "titel": row["titel"]}
-        ziel = sorter.in_ablage(con, ablage, eintrag, quelle, doc_id)
+        from notenmanager import core
+        try:
+            ziel = core.confirm(data_root, doc_id)
+        except ValueError as e:
+            return jsonify({"ok": False, "fehler": str(e)}), 404
         _write_exports()
         return jsonify({"ok": True, "ziel": str(ziel)})
 
@@ -238,16 +221,13 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         name = secure_filename(datei.filename or "foto.jpg")
         if Path(name).suffix.lower() not in config.ERLAUBTE_ENDUNGEN:
             return jsonify({"ok": False, "fehler": "Dateityp nicht erlaubt"}), 415
-        data = datei.read()
-        h = hashlib.sha256(data).hexdigest()
-        if db.hash_exists(con, h):
-            return jsonify({"ok": False, "duplikat": True, "fehler": "schon hochgeladen"}), 409
+        from notenmanager import core
         arbeit = next((a for a in con.execute("SELECT * FROM arbeiten WHERE titel='Unsortiert'").fetchall()), None)
         aid = arbeit["id"] if arbeit else db.create_arbeit(con, titel="Unsortiert", typ="Sonstiges")["id"]
-        ziel_name = f"{uuid.uuid4().hex[:8]}_{name}"
-        (eingang / ziel_name).write_bytes(data)
-        db.insert_document(con, doc_id=ziel_name.split("_")[0], hash=h, dateipfad=ziel_name, arbeit_id=aid)
-        return jsonify({"ok": True, "datei": ziel_name, "arbeit_id": aid})
+        r = core.handle_upload(data_root, aid, name, datei.read())
+        if r.get("duplikat"):
+            return jsonify({"ok": False, "duplikat": True, "fehler": "schon hochgeladen"}), 409
+        return jsonify({"ok": r["ok"], "datei": r.get("datei"), "arbeit_id": aid, "fehler": r.get("fehler")})
 
     # --- Übersicht / Exporte / Settings ---
 

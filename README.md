@@ -47,6 +47,19 @@ Bottom-Navigation). Beim **ersten Start** führt ein Setup-Assistent durch die E
 - ⚙ **Einstellungsseite**: Engines, URLs, Intervall, **eigene Fachliste**, Verbindungstest
 - 🐳 **Ein Container** inkl. Healthcheck; Daten persistent in `./data/`
 
+## Kern-Pipeline (`notenmanager/core.py`)
+
+Bewusst simpel — alles andere baut darauf auf:
+
+```python
+core.handle_upload(root, arbeit_id, dateiname, bytes)   # -> Eingang + DB (Duplikat-Check)
+core.process_pending(root)                                # -> Worker/OCR, Ergebnis in Prüfung
+core.confirm(root, doc_id)                                # -> Ablage: Notenmanager/<Fach>/<Jahr>/NN_...
+core.manual_note(root, arbeit_id, titel, noten)           # -> manueller Eintrag, direkt abgelegt
+```
+
+Beweis: `tests/test_e2e.py` fährt den kompletten Loop durch (Upload → OCR → Korrigieren → Übernehmen → Notiz → Ablage/Übersicht/Index).
+
 ## Konzept: Arbeiten statt Swipe
 
 Statt loser Fotos gibt es **Arbeiten** (eine KA, Hausaufgabe, ein Zeugnis = eine Einheit):
