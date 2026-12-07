@@ -283,40 +283,62 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         db.save_settings(con, request.get_json(silent=True) or {})
         return jsonify({"ok": True, "aktuell": db.masked_settings(con)})
 
+    def _docker_client():
+        import os
+        import docker as docker_sdk
+        if not os.path.exists("/var/run/docker.sock") or not os.path.isdir("/host"):
+            return None, None, "docker.sock oder /host-Mount fehlt (compose.yaml prüfen)"
+        client = docker_sdk.from_env()
+        src = None
+        try:
+            for mt in client.containers.get(os.environ.get("HOSTNAME", "")).attrs["Mounts"]:
+                if mt.get("Destination") == "/host":
+                    src = mt["Source"]
+        except Exception:
+            src = None
+        if not src:
+            return None, None, "Projekt-Mount /host nicht als Volume erkannt"
+        return client, src, None
+
+    def _git(client, src, *args):
+        out = client.containers.run(
+            "alpine/git:latest", ["-C", "/host", *args],
+            volumes={src: {"bind": "/host", "mode": "rw"}}, remove=True, timeout=120)
+        return out.decode(errors="replace")
+
+    @app.get("/api/update/check")
+    def update_check():
+        client, src, fehler = _docker_client()
+        if fehler:
+            return jsonify({"ok": False, "update_verfuegbar": False, "fehler": fehler})
+        try:
+            _git(client, src, "fetch", "origin")
+            local = _git(client, src, "rev-parse", "HEAD").strip()
+            remote = _git(client, src, "rev-parse", "origin/main").strip()
+            return jsonify({"ok": True, "update_verfuegbar": local != remote,
+                            "lokal": local[:8], "remote": remote[:8]})
+        except Exception as e:
+            return jsonify({"ok": False, "update_verfuegbar": False, "fehler": str(e)})
+
     @app.post("/api/update")
     def update():
-        import os
-        if not os.path.exists("/var/run/docker.sock") or not os.path.isdir("/host"):
-            return jsonify({"ok": False, "fehler": "Update im Container nicht möglich (docker.sock / Projekt-Mount fehlt). Host-seitig: git pull && docker compose up -d --build"}), 503
+        client, src, fehler = _docker_client()
+        if fehler:
+            return jsonify({"ok": False, "fehler": fehler + " — Host-seitig: git pull && docker compose up -d --build"}), 503
+        log = []
         try:
-            import docker as docker_sdk
-            client = docker_sdk.from_env()
-            # Host-Pfad des Projekt-Mounts (/host) über die eigene Container-Config ermitteln
-            src = None
-            cid = os.environ.get("HOSTNAME", "")
-            try:
-                for mt in client.containers.get(cid).attrs["Mounts"]:
-                    if mt.get("Destination") == "/host":
-                        src = mt["Source"]
-            except Exception:
-                src = None
-            if not src:
-                return jsonify({"ok": False, "fehler": "Projekt-Mount (/host) nicht als Volume erkannt — compose.yaml prüfen"}), 503
-            # 1. git pull im Repo (Helper-Container, Host-Pfad rw)
-            pull = client.containers.run(
-                "alpine/git:latest", ["-C", "/host", "pull", "--ff-only"],
-                volumes={src: {"bind": "/host", "mode": "rw"}}, remove=True)
-            # 2. Image neu bauen + Container neu starten
+            log.append(_git(client, src, "fetch", "origin"))
+            log.append(_git(client, src, "reset", "--hard", "origin/main"))
             out = client.containers.run(
                 "docker:compose",
                 ["compose", "--project-directory", "/host", "up", "-d", "--build"],
                 volumes={"/var/run/docker.sock": {"bind": "/var/run/docker.sock", "mode": "rw"},
                          src: {"bind": "/host", "mode": "ro"}},
-                remove=True, timeout=600)
-            return jsonify({"ok": True,
-                            "log": (pull.decode(errors="replace") + "\n" + out.decode(errors="replace"))[-2000:]})
+                remove=True, timeout=900)
+            log.append(out.decode(errors="replace"))
+            return jsonify({"ok": True, "log": "\n".join(log)[-3000:]})
         except Exception as e:
-            return jsonify({"ok": False, "fehler": str(e)}), 500
+            return jsonify({"ok": False, "fehler": str(e), "log": "\n".join(log)[-2000:]}), 500
 
     @app.get("/api/einstellungen/test")
     def einstellungen_test():

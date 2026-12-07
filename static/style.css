@@ -277,3 +277,10 @@ main {
   cursor: pointer; font-family: inherit; color: var(--text);
 }
 .action-btn:active { transform: scale(0.98); }
+
+.update-dot {
+  position: absolute; margin-left: 26px; margin-top: -14px;
+  width: 10px; height: 10px; border-radius: 999px; background: var(--primary);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.bottomnav a { position: relative; }

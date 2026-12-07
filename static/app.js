@@ -420,6 +420,17 @@ $("btnSetupNeu").onclick = async () => {
   await post("/api/einstellungen", { onboarding_done: "0" });
   location.reload();
 };
+async function checkUpdate() {
+  try {
+    const r = await fetch("/api/update/check");
+    const d = await r.json();
+    $("updateDot").hidden = !(d.ok && d.update_verfuegbar);
+    if (d.ok && d.update_verfuegbar) {
+      $("btnUpdate").textContent = `🔄 Update verfügbar (${d.remote}) — jetzt installieren`;
+    }
+  } catch {}
+}
+
 $("btnUpdate").onclick = async () => {
   $("btnUpdate").disabled = true;
   $("updateMsg").textContent = "Update läuft — baut Image neu und startet Container neu …";
@@ -521,6 +532,8 @@ async function checkOnboarding() {
 /* ---------- Start ---------- */
 route();
 checkOnboarding();
+checkUpdate();
+setInterval(checkUpdate, 60000);
 setInterval(() => {
   statusLaden();
   // nicht neu laden, während der Nutzer tippt oder ungespeicherte Änderungen offen sind
