@@ -1,7 +1,7 @@
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import config
@@ -150,10 +150,12 @@ def hash_exists(con, hash_value) -> bool:
 
 def claim_eingang(con, limit=5) -> list:
     now = _now()
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=120)).isoformat(timespec="seconds")
     con.execute(
         "UPDATE documents SET status='wird_verarbeitet', updated_at=? WHERE id IN "
-        "(SELECT id FROM documents WHERE status='eingang' ORDER BY created_at LIMIT ?)",
-        (now, limit))
+        "(SELECT id FROM documents WHERE status='eingang' OR "
+        " (status='wird_verarbeitet' AND updated_at < ?) ORDER BY created_at LIMIT ?)",
+        (now, cutoff, limit))
     con.commit()
     return con.execute(
         "SELECT * FROM documents WHERE status='wird_verarbeitet' ORDER BY created_at"
