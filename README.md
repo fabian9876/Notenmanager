@@ -1,6 +1,6 @@
 # Notenmanager
 
-![Release](https://img.shields.io/badge/release-v2.0.0-6750a4)
+![Release](https://img.shields.io/badge/release-v2.1.0-6750a4)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
 ![OCR](https://img.shields.io/badge/OCR-Tesseract%20%28lokal%29-green)
