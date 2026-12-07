@@ -40,7 +40,7 @@ cd Notenmanager
 docker compose up -d --build
 ```
 
-Dann im Browser öffnen: **`http://localhost:5000`** — im WLAN am Handy: `http://<PC-IP>:5000`.
+Dann im Browser öffnen: **`http://localhost:6534`** — im WLAN am Handy: `http://<PC-IP>:6534`.
 
 Beim ersten Start begrüßt dich ein **Einrichtungs-Assistent** (Engine wählen, Dienste verbinden, Fächer).
 
@@ -73,7 +73,7 @@ docker compose up -d --build
 
 ## Als App aufs Handy (PWA)
 
-`http://<PC-IP>:5000` im mobilen Browser öffnen → **„Zum Home-Bildschirm hinzufügen"** →
+`http://<PC-IP>:6534` im mobilen Browser öffnen → **„Zum Home-Bildschirm hinzufügen"** →
 läuft wie eine native App (Vollbild, eigenes Icon, Bottom-Navigation, Offline-Cache via Service Worker).
 
 ## So funktioniert's
@@ -161,13 +161,13 @@ data/export/
 └── faecher/<Fach>.json  ← pro Fach
 ```
 
-Zugriff per HTTP (`http://<IP>:5000/export/sensoren.json`) oder `./data/export` in HA mounten (z. B. Samba → Noten auch im HA-Medienbrowser).
+Zugriff per HTTP (`http://<IP>:6534/export/sensoren.json`) oder `./data/export` in HA mounten (z. B. Samba → Noten auch im HA-Medienbrowser).
 
 **Beispiel (REST-Sensoren):**
 
 ```yaml
 rest:
-  - resource: http://192.168.1.20:5000/api/uebersicht
+  - resource: http://192.168.1.20:6534/api/uebersicht
     scan_interval: 60
     sensor:
       - name: "Noten gesamt Anzahl"
@@ -178,7 +178,7 @@ rest:
 
 ## API
 
-Basis: `http://<IP>:5000`
+Basis: `http://<IP>:6534`
 
 | Endpunkt | Zweck |
 |---|---|
@@ -205,7 +205,7 @@ python -m unittest discover -s tests   # 18 Unit-Tests (DB, Core, OCR, Sorter, S
 python tests/smoke_webapp.py           # API-Smoke (voller Arbeits-Flow)
 python tests/test_e2e.py -v            # End-to-End: Upload→OCR→Korrigieren→Ablage→Übersicht
 python -m notenmanager.worker          # Worker lokal
-python -m notenmanager.webapp          # Web-App lokal auf :5000
+python -m notenmanager.webapp          # Web-App lokal auf :6534
 ```
 
 ## Troubleshooting

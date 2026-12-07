@@ -5,7 +5,7 @@ services:
     build: .
     container_name: notenmanager
     ports:
-      - "5000:5000"
+      - "6534:6534"
     environment:
       NM_OCR_ENGINE: tesseract
       NM_OLLAMA_URL: http://host.docker.internal:11434
@@ -20,7 +20,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/status', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6534/api/status', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3

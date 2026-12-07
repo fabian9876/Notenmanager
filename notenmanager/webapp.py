@@ -330,8 +330,8 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 def main() -> None:
     from waitress import serve
     app = create_app()
-    print("Notenmanager laeuft auf http://localhost:5000 (Handy: http://<PC-IP>:5000)")
-    serve(app, host="0.0.0.0", port=5000)
+    print("Notenmanager laeuft auf http://localhost:6534 (Handy: http://<PC-IP>:6534)")
+    serve(app, host="0.0.0.0", port=6534)
 
 
 if __name__ == "__main__":
