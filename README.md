@@ -1,168 +1,161 @@
-# Notenmanager
+# 📚 Notenmanager
 
-![Release](https://img.shields.io/badge/release-v2.1.0-6750a4)
+![Release](https://img.shields.io/badge/release-v2.1.0-e8710a)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
-![OCR](https://img.shields.io/badge/OCR-Tesseract%20%28lokal%29-green)
+![ARM](https://img.shields.io/badge/Raspberry%20Pi-arm64-success)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-Fotos von Noten, Zeugnissen und Arbeiten automatisch per **lokaler OCR/KI** erkennen,
-nummeriert nach Fach/Jahr/Datum in Ordner einsortieren — und per **Swipe-App** kontrollieren
-(**rechts = richtig, links = korrigieren**). Dazu eine Übersichtsseite mit Notendurchschnitt
-pro Fach. Alles läuft in **einem Docker-Container** auf deinem PC. Keine Cloud.
+**Fotos von Klassenarbeiten, Hausaufgaben und Zeugnissen sammeln, pro Fach in Ordner ablegen — und alles bequem am Handy prüfen.**
+OCR optional (lokal im Container oder Immich), manuelle Eingabe jederzeit möglich, Export für Home Assistant inklusive. Läuft in **einem Docker-Container** auf PC **oder Raspberry Pi** — komplett lokal, keine Cloud.
 
-## Betrieb auf dem Raspberry Pi (24/7-Server)
+![Desktop](docs/screenshots/webapp-desktop.png)
+![Mobil](docs/screenshots/webapp-mobile.png)
 
-Der Container läuft arch-unabhängig auch auf dem Pi (arm64):
+---
+
+## Inhalt
+
+- [Schnellstart](#schnellstart)
+- [Raspberry Pi als 24/7-Server](#raspberry-pi-als-247-server)
+- [Als App aufs Handy (PWA)](#als-app-aufs-handy-pwa)
+- [So funktioniert's](#so-funktioniert's)
+- [Funktionen](#funktionen)
+- [Architektur](#architektur)
+- [Konfiguration](#konfiguration)
+- [Home Assistant](#home-assistant)
+- [API](#api)
+- [Android-App](#android-app)
+- [Entwicklung & Tests](#entwicklung--tests)
+- [Troubleshooting](#troubleshooting)
+- [Datenschutz](#datenschutz)
+
+---
+
+## Schnellstart
 
 ```bash
-# 1. Docker auf dem Pi installieren (Raspberry Pi OS)
-sudo apt update && sudo apt install -y docker.io docker-compose-plugin
-sudo usermod -aG docker pi
-newgrp docker
-
-# 2. Repo klonen & starten
-cd ~ && git clone https://github.com/fabian9876/Notenmanager.git
+git clone https://github.com/fabian9876/Notenmanager.git
 cd Notenmanager
 docker compose up -d --build
 ```
 
-- Zugriff im WLAN: `http://<PI-IP>:5000` (Pi-IP z. B. über Router oder `hostname -I`)
+Dann im Browser öffnen: **`http://localhost:5000`** — im WLAN am Handy: `http://<PC-IP>:5000`.
+
+Beim ersten Start begrüßt dich ein **Einrichtungs-Assistent** (Engine wählen, Dienste verbinden, Fächer).
+
+**Container checken:** `docker compose ps` (Status sollte `healthy` sein) · `docker logs notenmanager`
+
+> Windows-Hinweis: immer `git pull` + `docker compose up -d --build` nach Updates, Browser mit `Strg+Shift+R` hart neu laden.
+
+## Raspberry Pi als 24/7-Server
+
+Der Container läuft arch-unabhängig auf dem Pi (arm64):
+
+```bash
+# Docker auf dem Pi (Raspberry Pi OS)
+sudo apt update && sudo apt install -y docker.io docker-compose-plugin
+sudo usermod -aG docker pi && newgrp docker
+
+cd ~ && git clone https://github.com/fabian9876/Notenmanager.git && cd Notenmanager
+docker compose up -d --build
+```
+
 - **Autostart nach Reboot** (systemd):
   ```bash
   sudo cp deploy/pi-notenmanager.service /etc/systemd/system/
   sudo systemctl enable --now notenmanager
   ```
-- **Performance auf dem Pi**: OCR-Maximalbreite drosseln (schneller, weniger RAM):
-  in `compose.yaml` ergänzen: `NM_OCR_MAX_WIDTH: "1200"`
-- **Immich auf demselben Pi**: Engine „Immich" + URL `http://host.docker.internal:2283` (oder `http://<PI-IP>:2283`)
-- **Backup**: regelmäßig sichern — `tar czf notenmanager-backup.tgz data/`
-  (cron: `0 3 * * * tar czf /home/pi/backups/noten-$(date +\%F).tgz -C /home/pi/Notenmanager data/`)
-- Daten liegen in `./data/` — bei SD-Karte optional auf USB-Stick auslagern (symlink)
+- **Performance-Tuning**: in `compose.yaml` ergänzen → `NM_OCR_MAX_WIDTH: "1200"` (weniger RAM/CPU beim OCR)
+- **Immich auf demselben Pi**: Engine „Immich" + `http://host.docker.internal:2283`
+- **Backup** (z. B. täglich per cron): `tar czf /home/pi/backups/noten-$(date +%F).tgz -C ~/Notenmanager data/`
+- Daten liegen in `./data/` — bei SD-Karte optional auf USB-Stick auslagern
 
-## Als App aufs Handy
+## Als App aufs Handy (PWA)
 
-Die Web-App ist eine **PWA**: Im mobilen Browser `http://<PC-IP>:5000` öffnen →
-„Zum Home-Bildschirm hinzufügen" → läuft wie eine native App (Vollbild, eigenes Icon,
-Bottom-Navigation). Beim **ersten Start** führt ein Setup-Assistent durch die Einrichtung
-(OCR-Engine, Immich/Ollama, Fächer).
+`http://<PC-IP>:5000` im mobilen Browser öffnen → **„Zum Home-Bildschirm hinzufügen"** →
+läuft wie eine native App (Vollbild, eigenes Icon, Bottom-Navigation, Offline-Cache via Service Worker).
 
-## Screenshots
+## So funktioniert's
 
-**Swipe-Prüfung (Desktop):**
+Statt loser Fotos gibt es **Arbeiten** — eine KA, Hausaufgabe oder ein Zeugnis ist eine Einheit:
 
-![Web-App Desktop](docs/screenshots/webapp-desktop.png)
+1. **＋ Neue Arbeit** anlegen (Fach, Datum, Typ, Titel) — oder lose Fotos hochladen (→ „Unsortiert")
+2. **Alle Fotos der Arbeit auf einmal hochladen** (Batch, Duplikate werden automatisch erkannt)
+3. Pro Foto: Vorschau + Felder — entweder **OCR-Vorschlag** (Fach/Datum/Typ/Titel/Note + Rohtext)
+   oder **alles selbst eintragen** — inline bearbeiten, dann **✔ Übernehmen**
+4. Ablage: **ein Ordner pro Fach** → `Notenmanager/<Fach>/<Jahr>/NN_Datum_Typ_Titel.jpg` + `index.csv`
+5. Später in der **Übersicht** wiederfinden: Suche/Filter, Verlauf-Chart pro Fach, CSV-Export
 
-**Korrektur-Panel:**
-
-![Korrektur](docs/screenshots/webapp-korrektur.png)
-
-**Mobile Ansicht:**
-
-![Web-App mobil](docs/screenshots/webapp-mobile.png)
-
-**Übersicht mit Notendurchschnitt:**
-
-![Übersicht](docs/screenshots/webapp-uebersicht.png)
+```
+Fotos (Batch pro Arbeit / Immich / Android-App)
+   │
+   ▼  Datei + DB-Zeile (status=eingang)          ← data/noten.db (SQLite, WAL)
+   │  Worker: atomar claimen, 3× Retry, Run-Historie, Heartbeat
+   ▼  status=pruefung + Felder + JPG-Preview
+   │  inline bearbeiten / ✔ Übernehmen
+   ▼  status=ablage → Notenmanager/<Fach>/<Jahr>/NN_... + index.csv + HA-Export
+```
 
 ## Funktionen
 
-- 📥 **Fotos einspeisen** per Web-Upload, Android-App (Auto-Sync aus der Galerie) oder Immich-Auto-Pull
-- 🤖 **OCR komplett im Container** (Tesseract deutsch, PDF via poppler, HEIC via pillow-heif) — optional Ollama-Vision als zweite Engine
-- 🗂 **Arbeiten-Organisation**: Batch-Upload aller Fotos einer Schulaufgabe, inline-Korrektur der OCR, manueller Noteneintrag, Ordner pro Fach
-- 📊 **Übersicht**: alle einsortierten Arbeiten + Notendurchschnitt pro Fach, **Suche/Filter**, **Notenverlauf-Chart** pro Fach, **Löschen** einzelner Einträge, **CSV-Export**
-- 🔁 **Duplikat-Erkennung** per Datei-Hash (kein doppelter Upload)
-- ⌨️ **Tastatur-Shortcuts** in der Swipe-App: `→` richtig, `←` korrigieren, `E` KI erneut
-- ⚙ **Einstellungsseite**: Engines, URLs, Intervall, **eigene Fachliste**, Verbindungstest
-- 🐳 **Ein Container** inkl. Healthcheck; Daten persistent in `./data/`
-
-## Kern-Pipeline (`notenmanager/core.py`)
-
-Bewusst simpel — alles andere baut darauf auf:
-
-```python
-core.handle_upload(root, arbeit_id, dateiname, bytes)   # -> Eingang + DB (Duplikat-Check)
-core.process_pending(root)                                # -> Worker/OCR, Ergebnis in Prüfung
-core.confirm(root, doc_id)                                # -> Ablage: Notenmanager/<Fach>/<Jahr>/NN_...
-core.manual_note(root, arbeit_id, titel, noten)           # -> manueller Eintrag, direkt abgelegt
-```
-
-Beweis: `tests/test_e2e.py` fährt den kompletten Loop durch (Upload → OCR → Korrigieren → Übernehmen → Notiz → Ablage/Übersicht/Index).
-
-## Konzept: Arbeiten statt Swipe
-
-Statt loser Fotos gibt es **Arbeiten** (eine KA, Hausaufgabe, ein Zeugnis = eine Einheit):
-- **＋ Neue Arbeit** anlegen (Fach, Datum, Typ, Titel) oder loose Fotos hochladen (→ „Unsortiert")
-- **Alle Fotos einer Arbeit auf einmal hochladen** (Batch) — landen gebündelt in der Arbeit
-- Pro Foto: OCR-Vorschlag (Fach/Datum/Typ/Titel/Noten + Rohtext), **inline korrigieren**, „✔ Übernehmen"
-- Später: Arbeit in der Liste wiederfinden, Fotos geordnet ansehen, **Notizen manuell eintragen**
-- Ablage: **ein Ordner pro Fach** (`Notenmanager/<Fach>/<Jahr>/NN_...`), dazu `index.csv`
+- 🗂 **Arbeiten-Organisation**: Batch-Upload pro Schulaufgabe, Fotos bleiben gebündelt, manueller Noteneintrag, Ordner pro Fach
+- 🤖 **OCR wahlweise**: aus (**manuell**, Default-Empfehlung), Tesseract lokal im Container (DE, PDF, HEIC), Immich ML-OCR, Ollama Vision
+- 📊 **Übersicht**: alle Einträge, Durchschnitt & Verlauf-Chart pro Fach, Suche/Filter, CSV-Export, Löschen
+- 📱 **PWA** fürs Handy + Setup-Assistent + Bottom-Navigation im App-Look
+- 🔁 **Duplikat-Erkennung** per SHA256-Hash
+- 🗄 **SQLite als einzige Datenquelle** — thread-sicher, Retry-Logik, Heartbeat, automatische Migration alter Daten
+- 🐳 **Ein Container**: Multi-Stage-Build, Non-Root, Healthcheck, Log-Rotation, sauberes Shutdown
+- 🏠 **Home-Assistant-Export** (`sensoren.json` pro Fach mit Durchschnitt, CSV, HTTP-API)
+- 🤖 **Android-App** (`android-app/`): Auto-Sync neuer Galerie-Fotos per WorkManager
 
 ## Architektur
 
-```
-Fotos (Batch pro Arbeit / Immich / loose Upload)
-   │
-   ▼  Datei + DB-Zeile (status=eingang, arbeit_id)   ← data/noten.db (SQLite, WAL)
-   │  Worker claimt atomar, 3× Retry, Run-Historie
-   ▼  status=pruefung + OCR-Felder + Rohtext + JPG-Preview
-   │  inline bearbeiten → „Übernehmen"
-   ▼  status=ablage → Notenmanager/<Fach>/<Jahr>/NN_...  + index.csv + HA-Export
-```
+| Komponente | Technologie |
+|---|---|
+| Web-App | Statische SPA (`static/`, vanilla JS, clientseitiges Routing) |
+| API | Flask + Waitress, reine JSON-API, thread-lokale SQLite-Verbindungen |
+| Datenbank | SQLite (`data/noten.db`, WAL): `documents`, `arbeiten`, `settings`, `worker_runs`, `worker_heartbeat` |
+| Worker | eigener Prozess im Container, Job-Queue über DB-Status, 3× Retry → Status `fehler` |
+| OCR | Tesseract (apt) / pillow-heif / poppler — oder extern (Immich/Ollama) |
+| Kern | `notenmanager/core.py`: `handle_upload` → `process_pending` → `confirm` → `manual_note` |
 
-- **SQLite als einzige Wahrheitsquelle** (`data/noten.db`): Dokumente, Settings, Worker-Heartbeat — keine Race-Conditions mehr, Duplikat-Check per UNIQUE(hash), Legacy-Daten (`index.csv`, alte JSONs) werden beim Start migriert
-- **Backend = reine JSON-API** (Flask/Waitress), **Frontend = statische SPA** (`static/`, clientseitiges Routing) — komplett entkoppelt
-- **Worker** als eigener Prozess im Container; Heartbeat in der DB, im Status als „⚠ Worker" sichtbar
-- **Exporte abgeleitet**: `index.csv`, `export/sensoren.json`, CSV-Download werden on-demand aus der DB generiert
+**Kern-Pipeline (alles andere baut darauf auf):**
 
-## Installation (Docker, empfohlen)
-
-```bash
-git clone https://github.com/fabian9876/Notenmanager.git
-cd Notenmanager
-docker compose up -d --build   # liest automatisch compose.yaml
+```python
+core.handle_upload(root, arbeit_id, dateiname, bytes)   # Eingang + DB (Duplikat-Check)
+core.process_pending(root)                                # Worker/OCR → Prüfung
+core.confirm(root, doc_id)                                # Übernehmen → Fach-Ordner
+core.manual_note(root, arbeit_id, titel, noten)           # manuell eintragen → direkt abgelegt
 ```
 
-- Web-App: `http://localhost:5000` (Handy im selben WLAN: `http://<PC-IP>:5000`)
-- Daten liegen persistent in `./data/` (Volume)
-- OCR läuft ohne weitere Dienste im Container (`NM_OCR_ENGINE: tesseract`)
-- Ollama nur optional: ⚙ Einstellungen → OCR-Engine „Ollama" + `NM_OLLAMA_URL` in `compose.yaml`
-- Immich: ⚙ Einstellungen oder `NM_IMMICH_URL` / `NM_IMMICH_API_KEY` in `compose.yaml`
+## Konfiguration
 
-**Container-Details:** Multi-Stage-Build (schlankes Image), Non-Root-User (`UID`/`GID` in
-`compose.yaml` anpassbar), gepinnte Dependencies, Healthcheck, Log-Rotation (10 MB),
- sauberes Herunterfahren per Signal-Handling.
+Alles bequem in der Web-App unter **⚙ Einstellungen** (gespeichert in der DB) oder per Umgebungsvariablen in `compose.yaml`:
 
-**Container prüfen:** `docker ps` (Status „healthy") · `docker logs notenmanager` · `docker compose ps`
+| Variable | Bedeutung | Default |
+|---|---|---|
+| `NM_OCR_ENGINE` | `off` / `tesseract` / `immich` / `ollama` | `tesseract` |
+| `NM_OLLAMA_URL` / `NM_MODEL` | Ollama-Endpunkt & Modell | `http://host.docker.internal:11434` / `qwen2.5vl` |
+| `NM_IMMICH_URL` / `NM_IMMICH_API_KEY` | Immich-Server & API-Key (Sync + ML-OCR) | leer |
+| `NM_INTERVALL` | Worker-Intervall in s | `10` |
+| `NM_OCR_MAX_WIDTH` | max. OCR-Breite in px (Pi-Tuning) | `1600` |
+| `NM_DATA_DIR` | Datenverzeichnis | `/data` im Container |
 
-## Installation ohne Docker
+## Home Assistant
 
-```bash
-pip install -r requirements.txt
-# optional fuer lokale OCR: tesseract-ocr + tesseract-ocr-deu + poppler-utils installieren
-python -m notenmanager.watcher     # wertet Fotos aus (Intervall aus Einstellungen)
-python -m notenmanager.webapp      # Web-App auf http://localhost:5000
-```
-
-## Manuelle Noteneingabe & Home Assistant
-
-**Manuell eintragen:** Auf der Prüf-Seite „＋ Note eintragen" — Fach, Datum, Typ, Titel,
-Note (z. B. `2` oder `1+`) — wird als Textdatei einsortiert und in `index.csv` erfasst.
-
-**Export für Home Assistant:** Nach jedem Eintrag landet in `./data/export/`:
+Nach jedem Eintrag wird `./data/export/` aktualisiert:
 
 ```
 data/export/
-├── sensoren.json          ← {"gesamt": {...}, "faecher": {"Mathe": {"anzahl": 3, "durchschnitt": 2.0}, ...}}
-├── alle.json              ← alle Einträge
-└── faecher/<Fach>.json    ← pro Fach
+├── sensoren.json        ← {"gesamt": {...}, "faecher": {"Mathe": {"anzahl": 3, "durchschnitt": 2.0}}}
+├── alle.json            ← alle Einträge
+└── faecher/<Fach>.json  ← pro Fach
 ```
 
-Zugriff wahlweise per HTTP (`http://<PC-IP>:5000/export/sensoren.json`) oder als Datei
-(`./data/export` in HA mounten, z. B. per Samba — dann siehst du die Noten auch im
-HA-Medienbrowser als Ordner).
+Zugriff per HTTP (`http://<IP>:5000/export/sensoren.json`) oder `./data/export` in HA mounten (z. B. Samba → Noten auch im HA-Medienbrowser).
 
-**HA-Beispiel (REST, ohne Mount):**
+**Beispiel (REST-Sensoren):**
 
 ```yaml
 rest:
@@ -171,48 +164,61 @@ rest:
     sensor:
       - name: "Noten gesamt Anzahl"
         value_template: "{{ value_json.eintraege | length }}"
-      - name: "Noten Mathe Durchschnitt"
-        unit_of_measurement: "Ø"
+      - name: "Noten Mathe Ø"
         value_template: "{{ value_json.faecher['Mathe'].durchschnitt }}"
 ```
 
-Pro Fach jeweils einen Sensor anlegen (oder `sensoren.json` per File-Sensor einlesen und
-per Template-Sensoren ausrollen).
+## API
 
-## Android-App (`android-app/`)
-
-Auto-Sync neuer Fotos aus der Galerie per WorkManager (alle 15 Min., nur WLAN) auf den PC;
-Swipe-Prüfung direkt in der App. Build: Android Studio → `android-app/` öffnen → APK bauen.
-
-## API (localhost:5000)
+Basis: `http://<IP>:5000`
 
 | Endpunkt | Zweck |
 |---|---|
-| `/api/status` | Engine, Ollama/OCR-Status, Zähler, letzte Watcher-Fehler |
-| `/api/naechster` | nächste Prüf-Karte |
-| `/api/upload` | POST multipart `foto` → Warteschlange |
-| `/api/bestaetigen` / `/api/korrigieren` / `/api/erneut` | Swipe-Aktionen |
-| `/api/uebersicht` | alle Einträge + Durchschnitt pro Fach |
-| `/api/einstellungen` | GET/POST Einstellungen, `/api/einstellungen/test` Verbindungstest |
+| `GET /api/status` | Version, Engine, Worker-Alive/Letzter Run, Zähler, Fehler |
+| `GET/POST /api/arbeiten` · `GET/POST/DELETE /api/arbeiten/<id>` | Arbeiten verwalten |
+| `POST /api/arbeiten/<id>/fotos` | Batch-Upload (multipart `fotos`) |
+| `POST /api/arbeiten/<id>/notiz` | manuelle Notiz |
+| `GET /api/arbeiten/<id>` | Arbeit + alle Dokumente |
+| `POST /api/dokumente/<id>/felder` · `/uebernehmen` · `/erneut` · `DELETE` | Dokument bearbeiten |
+| `GET /api/uebersicht` · `GET /api/export.csv` | Statistik & CSV |
+| `GET/POST /api/einstellungen` · `GET /api/einstellungen/test` | Settings & Verbindungstest |
+| `GET /export/sensoren.json` | HA-Export |
 
-## Tests
+## Android-App
+
+`android-app/`: Auto-Sync neuer Fotos aus der Galerie per WorkManager (alle 15 Min., nur WLAN) auf den Server.
+Build: Android Studio öffnen → Projekt `android-app/` → APK bauen.
+
+## Entwicklung & Tests
 
 ```bash
-python -m unittest discover -s tests   # Unit-Tests (Sortierer, OCR, Settings, Stats, Watcher)
-python tests/smoke_webapp.py           # API-Smoke inkl. Upload
+pip install -r requirements.txt   # plus: tesseract-ocr tesseract-ocr-deu poppler-utils (für lokales OCR)
+python -m unittest discover -s tests   # 18 Unit-Tests (DB, Core, OCR, Sorter, Stats)
+python tests/smoke_webapp.py           # API-Smoke (voller Arbeits-Flow)
+python tests/test_e2e.py -v            # End-to-End: Upload→OCR→Korrigieren→Ablage→Übersicht
+python -m notenmanager.worker          # Worker lokal
+python -m notenmanager.webapp          # Web-App lokal auf :5000
 ```
 
 ## Troubleshooting
 
 | Symptom | Lösung |
 |---|---|
-| Container „Restarting", `no such file or directory` | `git pull` + `docker compose up -d --build` (CRLF-Fix im Repo) |
-| 500er im Browser | gleicher Fix — Templates liegen jetzt im App-Ordner, nicht in `/data` |
-| „wartend: 1“ bleibt hängen | rote ⚠-Meldung in der Web-App bzw. `docker logs notenmanager` zeigt den Grund |
-| „Tesseract fehlt" | Image neu bauen: `docker compose up -d --build` |
-| Ollama-/Immich-Fehler | ⚙ → „Verbindungen testen"; URLs in `compose.yaml` bzw. Einstellungen prüfen |
+| Container „Restarting“ / `no such file or directory` | `git pull` + `docker compose up -d --build` (CRLF-Fix im Repo) |
+| `exec ... not found` im Log | gleicher Fix — Entrypoint nutzt `setpriv` direkt |
+| `Permission denied: /data/...` | Entrypoint chownt automatisch; sonst `docker compose down && docker compose up -d --build` |
+| API antwortet 500 mit SQLite-Thread-Fehler | Version ≥ `ca0b191` enthält den Thread-Fix — `git pull` + neu bauen |
+| Buttons reagieren nicht / Setup startet nicht | Browser-Cache: `Strg+Shift+R`; Handy-App neu zum Home-Bildschirm hinzufügen (SW v2.1.0) |
+| Datei hängt in „wartend“ | rote ⚠-Meldung in der App bzw. `docker logs notenmanager` zeigt den Grund; Worker retried 3× automatisch |
+| OCR erkennt nichts | Engine wechseln (⚙) oder Foto besser machen (Licht, flach, scharf); Rohtext in der Karte aufklappen |
+| Ollama/Immich nicht erreichbar | ⚙ → „Verbindungen testen"; URLs in `compose.yaml` / Einstellungen prüfen |
 
 ## Datenschutz
 
-Fotos und Daten verlassen den PC nicht (alles lokal im Container). API-Keys liegen in
-`settings.json` / `./data/` — beide per `.gitignore` nicht versioniert.
+Fotos und Daten verlassen das Gerät nicht — alles läuft lokal im Container. API-Keys liegen in der
+SQLite-DB unter `./data/` (per `.gitignore` nicht versioniert). Nur wenn du Immich/Ollama extern
+anbindest, verlassen Fotos das Heimnetz an diesen Dienst.
+
+## Lizenz
+
+MIT
