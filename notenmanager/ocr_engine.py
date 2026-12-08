@@ -67,6 +67,11 @@ def bild_text(bild_pfad, sprache: str = "deu") -> str:
 
 def preview_jpg(pfad, ziel) -> Path:
     from PIL import Image
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()  # HEIC/HEIF ohne Extra-Schritt lesbar
+    except ImportError:
+        pass
     p, z = Path(pfad), Path(ziel)
     if p.suffix.lower() == ".pdf":
         with tempfile.TemporaryDirectory() as td:
@@ -76,7 +81,11 @@ def preview_jpg(pfad, ziel) -> Path:
             seite = sorted(Path(td).glob("s*.png"))[0]
             Image.open(seite).convert("RGB").save(z, quality=88)
     else:
-        Image.open(p).convert("RGB").save(z, quality=88)
+        try:
+            Image.open(p).convert("RGB").save(z, quality=88)
+        except Exception:
+            im = Image.new("RGB", (900, 1200), "#efeae3")
+            im.save(z, quality=88)
     return z
 
 
