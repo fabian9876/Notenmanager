@@ -24,6 +24,9 @@ const TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"];
 let aktuelleArbeit = null;
 let settingsFaecher = [];
 let uebersichtAlle = [];
+const FACH_VORSCHLAEGE = ["Mathematik", "Deutsch", "Englisch", "Französisch", "Spanisch", "Latein",
+  "Biologie", "Chemie", "Physik", "Informatik", "Geschichte", "Geografie", "Politik",
+  "Gemeinschaftskunde", "Ethik", "Religion", "Kunst", "Musik", "Sport", "Wirtschaft", "Technik"];
 let aktuelleArbeitData = null;
 const dirtyCards = new Set();
 
@@ -428,9 +431,6 @@ $("fTyp").onchange = filterUndRender;
 $("verlaufZu").onclick = () => { $("verlaufBox").hidden = true; };
 
 /* ---------- Einstellungen ---------- */
-const FACH_VORSCHLAEGE = ["Mathematik", "Deutsch", "Englisch", "Französisch", "Spanisch", "Latein",
-  "Biologie", "Chemie", "Physik", "Informatik", "Geschichte", "Geografie", "Politik",
-  "Gemeinschaftskunde", "Ethik", "Religion", "Kunst", "Musik", "Sport", "Wirtschaft", "Technik"];
 
 function renderFachChips() {
   const c = $("faecherChips");
