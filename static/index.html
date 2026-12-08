@@ -42,7 +42,9 @@
     <section class="view" id="view-arbeiten">
       <div class="view-head"><h2>Arbeiten</h2><p>Fotos hochladen — die KI liest Fach, Datum und Note automatisch.</p></div>
       <div class="upload">
-        <label style="font-size:0.9rem">Lege eine Arbeit an und lade alle Fotos dazu hoch — oder lass Immich/Auto-Sync die Fotos liefern.</label>
+        <label for="fotosGlobal" class="manuell-btn primary" style="cursor:pointer">📷 Fotos hochladen</label>
+        <input type="file" id="fotosGlobal" multiple accept="image/*,.pdf" hidden>
+        <span style="font-size:0.85rem;color:var(--text-dim)">lose Fotos → landen in „Unsortiert"</span>
         <span id="uploadStatus"></span>
       </div>
       <form id="formNeueArbeit" class="korrektur manuell-form" hidden>
@@ -76,6 +78,11 @@
         <input id="no-noten" placeholder="Note (z. B. 2 oder 1+)" required>
         <button type="submit">Notiz eintragen</button>
       </form>
+      <div class="dropzone" id="dropzone">
+        <span style="font-size:1.6rem">📷</span>
+        <b>Fotos hierher legen oder tippen zum Auswählen</b>
+        <small>alle Formate: JPG, HEIC, PNG, PDF …</small>
+      </div>
       <div id="dokuGrid" class="doku-grid"></div>
       <div id="leerDokus" class="leer-hinweis" hidden>Noch keine Fotos — füge oben welche hinzu.</div>
       <button type="button" id="btnSaveAll" class="manuell-btn primary" style="width:100%;margin-top:14px" hidden>💾 Alle Änderungen speichern</button>

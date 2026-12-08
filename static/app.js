@@ -272,6 +272,32 @@ $("btnArbeitLoeschen").onclick = async () => {
   toast("Arbeit gelöscht");
   history.pushState({}, "", "/"); route();
 };
+$("fotosGlobal").addEventListener("change", async (e) => {
+  const files = [...e.target.files];
+  if (!files.length) return;
+  $("uploadStatus").textContent = `${files.length} Foto(s) werden hochgeladen …`;
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append("foto", f);
+    await fetch("/api/upload", { method: "POST", body: fd });
+  }
+  $("uploadStatus").textContent = `\u2714 ${files.length} hochgeladen`;
+  e.target.value = "";
+  ladeArbeiten();
+  setTimeout(() => { $("uploadStatus").textContent = ""; }, 4000);
+});
+
+const dz = $("dropzone");
+if (dz) {
+  dz.onclick = () => $("arFotos").click();
+  ["dragover", "dragenter"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", (e) => {
+    if (e.dataTransfer.files.length) $("arFotos").files = e.dataTransfer.files;
+    $("arFotos").dispatchEvent(new Event("change"));
+  });
+}
+
 $("arFotos").addEventListener("change", async (e) => {
   const files = e.target.files;
   if (!files.length) return;
