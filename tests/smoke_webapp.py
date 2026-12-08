@@ -9,7 +9,7 @@ from notenmanager.webapp import create_app
 from notenmanager import db, worker
 
 tmp = Path(tempfile.mkdtemp())
-app = create_app(data_root=tmp)
+app = create_app(data_root=tmp, gate=False)
 client = app.test_client()
 
 # SPA + Status

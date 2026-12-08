@@ -6,12 +6,12 @@ import uuid
 from pathlib import Path
 
 import config
-from flask import Flask, Response, jsonify, request, send_from_directory, send_file
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory, send_file
 from werkzeug.utils import secure_filename
 from notenmanager import __version__, db, immich_client, ocr_engine, ollama_client, sorter, stats
 
 
-def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
+def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
     data_root = Path(data_root)
     static_dir = config.PROJECT_ROOT / "static"
     app = Flask(__name__, static_folder=str(static_dir), static_url_path="/static")
@@ -23,6 +23,12 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         d.mkdir(parents=True, exist_ok=True)
 
     con = db.ConProxy(data_root)
+    if gate:
+        s0 = db.load_settings(con)
+        if not s0.get("gate_path"):
+            import secrets
+            db.save_settings(con, {"gate_path": secrets.token_urlsafe(18),
+                                   "gate_token": secrets.token_urlsafe(32)})
     db.migrate_legacy(con, data_root)
 
     def _write_exports():
@@ -36,6 +42,48 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         elif d["dateipfad"]:
             d["bild"] = f"/media/{d['dateipfad']}"
         return d
+
+    GATE_COOKIE = "nm_gate"
+
+    @app.before_request
+    def login_gate():
+        if not gate:
+            return None
+        p = request.path
+        if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico"):
+            return None
+        s = db.load_settings(con)
+        gp = s.get("gate_path", "")
+        if gp and p == f"/{gp}":
+            resp = redirect("/")
+            resp.set_cookie(GATE_COOKIE, s.get("gate_token", ""), httponly=True, samesite="Strict")
+            return resp
+        import hmac
+        if hmac.compare_digest(request.cookies.get(GATE_COOKIE, ""), s.get("gate_token", "")):
+            return None
+        if p.startswith("/api/"):
+            return jsonify({"ok": False, "fehler": "nicht angemeldet"}), 401
+        return "<h1 style='font-family:sans-serif;text-align:center;margin-top:30vh'>🔒 404</h1>", 404
+
+    @app.get("/api/logout")
+    def logout():
+        resp = redirect("/")
+        resp.delete_cookie(GATE_COOKIE)
+        return resp
+
+    @app.delete("/api/daten")
+    def daten_loeschen():
+        import shutil
+        con.execute("DELETE FROM documents")
+        con.execute("DELETE FROM arbeiten")
+        con.commit()
+        for sub in ("Notenmanager", "zur_pruefung", "eingang"):
+            d = data_root / sub
+            if d.exists():
+                shutil.rmtree(d)
+            d.mkdir(parents=True, exist_ok=True)
+        _write_exports()
+        return jsonify({"ok": True})
 
     @app.errorhandler(404)
     def nicht_gefunden(e):
@@ -288,7 +336,10 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 
     @app.get("/api/einstellungen")
     def einstellungen_get():
-        return jsonify(db.masked_settings(con))
+        s = db.masked_settings(con)
+        if gate and s.get("gate_path"):
+            s["gate_url"] = f"{request.host_url.rstrip('/')}/{s['gate_path']}"
+        return jsonify(s)
 
     @app.post("/api/einstellungen")
     def einstellungen_post():

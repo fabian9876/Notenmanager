@@ -49,7 +49,7 @@
       </div>
       <form id="formNeueArbeit" class="korrektur manuell-form" hidden>
         <input id="na-fach" placeholder="Fach (z. B. Mathe)" required>
-        <input id="na-datum" placeholder="12.12.2025" inputmode="numeric" pattern="[0-9.]{6,10}">
+        <input id="na-datum" placeholder="12.12.2025" inputmode="numeric">
         <select id="na-typ"></select>
         <input id="na-titel" placeholder="Titel (z. B. KA Nr. 3)" required>
         <button type="submit">Arbeit anlegen</button>
@@ -63,7 +63,7 @@
       <div class="karte arbeit-header" id="arbeitHeader"></div>
       <form id="formArbeit" class="korrektur manuell-form" hidden>
         <input id="ar-fach" placeholder="Fach">
-        <input id="ar-datum" placeholder="12.12.2025" inputmode="numeric" pattern="[0-9.]{6,10}">
+        <input id="ar-datum" placeholder="12.12.2025" inputmode="numeric">
         <select id="ar-typ"></select>
         <input id="ar-titel" placeholder="Titel">
         <input id="ar-noten" placeholder="Note für die ganze Arbeit (z. B. 2) — gilt für alle Fotos">
@@ -146,6 +146,11 @@
         <div id="msg"></div>
         <button type="button" class="test" id="btnSetupNeu" style="margin-top:10px">👋 Einrichtung neu starten</button>
         <button type="button" class="test" id="btnUpdate" style="margin-top:10px">🔄 Update installieren & neu starten</button>
+        <p class="version" id="gateLine"></p>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button type="button" class="test" id="btnLogout">🔒 Abmelden</button>
+          <button type="button" class="test" id="btnDatenLoeschen" style="background:var(--error-soft);color:var(--error)">🗑 Alle Daten löschen</button>
+        </div>
         <p class="version" id="versionLine"></p>
         <p class="version" id="updateMsg"></p>
       </form>

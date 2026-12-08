@@ -1,4 +1,8 @@
 const $ = (id) => document.getElementById(id);
+const fmtDatum = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : (iso || "");
+};
 window.addEventListener("error", (e) => toast("JS-Fehler: " + e.message, true));
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js");
 window.addEventListener("unhandledrejection", (e) => toast("Fehler: " + (e.reason?.message || e.reason), true));
@@ -163,7 +167,7 @@ async function ladeArbeit(id) {
   aktuelleArbeitData = a;
   dirtyCards.clear();
   $("btnSaveAll").hidden = true;
-  $("ar-fach").value = a.fach; $("ar-datum").value = a.datum;
+  $("ar-fach").value = a.fach; $("ar-datum").value = fmtDatum(a.datum);
   $("ar-typ").value = a.typ; $("ar-titel").value = a.titel; $("ar-noten").value = a.noten || "";
   $("arbeitHeader").innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -190,7 +194,11 @@ function saveAll() {
   cards.forEach((card) => {
     const docId = card.dataset.doc;
     const felder = {};
-    card.querySelectorAll("[data-f]").forEach((el) => { felder[el.dataset.f] = el.value; });
+    const dimg = card.querySelector(".doku-img-wrap img");
+  if (dimg) dimg.onerror = () => {
+    dimg.closest(".doku-img-wrap").outerHTML = '<div class="arbeit-placeholder" style="height:190px">\u26a0\ufe0f nicht anzeigbar</div>';
+  };
+  card.querySelectorAll("[data-f]").forEach((el) => { felder[el.dataset.f] = el.value; });
     post(`/api/dokumente/${docId}/felder`, felder);
   });
   if (cards.length) toast(`${cards.length} Dokument(e) gespeichert`);
@@ -208,7 +216,7 @@ function renderDokument(grid, doc) {
   const offen = doc.status === "pruefung";
   const esc = (s) => String(s ?? "").replace(/"/g, "&quot;");
   card.innerHTML = `
-    ${doc.bild ? `<img src="${doc.bild}" alt="">` : `<div class="arbeit-placeholder">🗒</div>`}
+    ${doc.bild ? `<div class="doku-img-wrap"><img src="${doc.bild}" alt=""></div>` : `<div class="arbeit-placeholder">🗒</div>`}
     <div class="doku-felder">
       <div class="chips" style="margin-top:8px">
         <span class="chip"><b>Fach</b>${esc(doc.fach || a.fach || "–")}</span>
@@ -446,6 +454,15 @@ $("btnFachAdd").onclick = () => {
 };
 $("faecherNeu").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnFachAdd").click(); } });
 
+$("btnLogout").onclick = () => { location.href = "/api/logout"; };
+$("btnDatenLoeschen").onclick = async () => {
+  if (!confirm("WIRKLICH ALLE Daten löschen? Alle Arbeiten, Fotos und Einträge sind danach weg!")) return;
+  if (!confirm("Letzte Warnung: nicht rückgängig zu machen. Wirklich löschen?")) return;
+  const r = await fetch("/api/daten", { method: "DELETE" });
+  toast(r.ok ? "Alle Daten gelöscht" : "Fehler", !r.ok);
+  ladeArbeiten(); ladeUebersicht();
+};
+
 async function ladeSettings() {
   const s = await (await fetch("/api/einstellungen")).json();
   $("ollama_url").value = s.ollama_url || "";
@@ -463,6 +480,7 @@ async function ladeSettings() {
   }
   $("immich_url").value = s.immich_url || "";
   $("immich_api_key").value = s.immich_api_key || "";
+  $("gateLine").textContent = s.gate_url ? "\ud83d\udd12 Login-URL: " + s.gate_url : "";
 }
 $("formSettings").onsubmit = async (e) => {
   e.preventDefault();

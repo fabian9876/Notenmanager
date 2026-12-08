@@ -112,6 +112,8 @@ def default_settings() -> dict:
         "intervall": "10",
         "faecher": json.dumps(list(FACH_VORSCHLAEGE), ensure_ascii=False),
         "onboarding_done": "0",
+        "gate_path": "",
+        "gate_token": "",
     }
 
 
@@ -155,6 +157,7 @@ def masked_settings(con: sqlite3.Connection) -> dict:
     s = load_settings(con)
     if s.get("immich_api_key"):
         s["immich_api_key"] = MASK
+    s.pop("gate_token", None)  # nie ausliefern
     return s
 
 
