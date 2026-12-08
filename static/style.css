@@ -73,7 +73,7 @@ header h1 {
 }
 .hero-stats { display: none; }
 
-main { width: 100%; max-width: 680px; padding: 8px 20px 120px; display: flex; flex-direction: column; }
+main { width: 100%; max-width: 680px; padding: 8px 20px 140px; display: flex; flex-direction: column; }
 
 .view-head { margin: 14px 4px 12px; }
 .view-head h2 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
@@ -108,7 +108,7 @@ button { font-family: inherit; }
 
 /* ---------- FAB: iOS-style circular ---------- */
 .fab {
-  position: fixed; right: 20px; bottom: 104px; z-index: 60;
+  position: fixed; right: 20px; bottom: 96px; z-index: 60;
   width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--accent); color: #fff; font-size: 28px; font-weight: 500; line-height: 1;
   box-shadow: 0 8px 24px rgba(232, 113, 10, 0.45);
@@ -200,12 +200,14 @@ button { font-family: inherit; }
 
 /* ---------- Tab Bar: translucent, iOS-style ---------- */
 .bottomnav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 50;
   display: flex; justify-content: space-around;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
+  width: min(680px - 32px, calc(100% - 32px));
+  background: color-mix(in srgb, var(--card) 72%, transparent);
   backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-  border-top: 0.5px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  border: 0.5px solid var(--line); border-radius: 28px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
 }
 .bottomnav a {
   flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -242,7 +244,9 @@ button { font-family: inherit; }
 .dropzone.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 
 /* ---------- Modal (Bottom Sheet, iOS) ---------- */
-.modal-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.35); display: flex; align-items: flex-end; justify-content: center; animation: fade 0.2s ease; }
+.modal-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.35); display: flex; align-items: flex-end; justify-content: center; animation: fade 0.2s ease; pointer-events: none; }
+.modal-overlay:not([hidden]) { pointer-events: auto; }
+.setup[hidden] { display: none !important; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .modal-card { width: 100%; max-width: 680px; border-radius: 20px 20px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); animation: sheet-up 0.32s var(--spring); }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
