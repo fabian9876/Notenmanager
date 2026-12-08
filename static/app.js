@@ -1,4 +1,15 @@
 const $ = (id) => document.getElementById(id);
+function openLightbox(src) {
+  const lb = document.createElement("div");
+  lb.className = "lightbox";
+  lb.innerHTML = `<img src="${src}" alt="">`;
+  lb.onclick = () => lb.remove();
+  document.body.appendChild(lb);
+}
+document.addEventListener("click", (e) => {
+  const img = e.target.closest(".doku-img-wrap img, .thumb-wrap img");
+  if (img && img.src) { e.stopPropagation(); openLightbox(img.src); }
+});
 const fmtDatum = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
   return m ? `${m[3]}.${m[2]}.${m[1]}` : (iso || "");
@@ -130,11 +141,11 @@ $("btnFab").onclick = () => {
   if (sicht?.id === "view-arbeit") {
     openModal("Hinzufügen", null);
     const mb = $("modalBody");
-    mb.innerHTML = `<div class="action-col">
+    mb.innerHTML = `<div class="action-col"><div class="action-group">
       <button type="button" class="action-btn" id="actFotos">📷 Fotos hinzufügen</button>
       <button type="button" class="action-btn" id="actNotiz">✍️ Notiz eintragen</button>
       <button type="button" class="action-btn" id="actEdit">✏️ Arbeit bearbeiten</button>
-    </div>`;
+    </div></div>`;
     $("actFotos").onclick = () => { closeModal(); $("arFotos").click(); };
     $("actNotiz").onclick = () => { closeModal(); $("formNotiz").hidden = false; $("no-noten").focus(); };
     $("actEdit").onclick = () => { closeModal(); $("formArbeit").hidden = false; $("ar-fach").focus(); };

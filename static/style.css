@@ -252,9 +252,16 @@ button { font-family: inherit; }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 10px; }
 .modal-head b { font-size: 20px; font-weight: 700; }
-.action-col { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-.action-btn { width: 100%; text-align: center; min-height: 50px; padding: 14px; border-radius: 14px; border: 0.5px solid var(--line); background: var(--card-2); color: var(--label); font-size: 17px; font-weight: 500; cursor: pointer; }
-.action-btn:active { background: var(--fill); transform: scale(0.98); }
+.action-col { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.action-group { background: var(--card); border-radius: var(--r-card); border: 0.5px solid var(--line); overflow: hidden; }
+.action-btn { display: block; width: 100%; text-align: center; min-height: 50px; padding: 14px; border: none; border-bottom: 0.5px solid var(--line); background: var(--card); color: var(--accent); font-size: 17px; font-weight: 500; cursor: pointer; }
+.action-btn:last-child { border-bottom: none; }
+.action-btn:active { background: var(--fill); }
+
+/* Lightbox */
+.lightbox { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,0.92); display: flex; align-items: center; justify-content: center; cursor: zoom-out; animation: fade 0.15s ease; }
+.lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.doku-img-wrap, .thumb-wrap { cursor: zoom-in; }
 
 /* ---------- Setup ---------- */
 .setup { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }

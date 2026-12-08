@@ -84,7 +84,14 @@ def preview_jpg(pfad, ziel) -> Path:
         try:
             Image.open(p).convert("RGB").save(z, quality=88)
         except Exception:
-            im = Image.new("RGB", (900, 1200), "#efeae3")
+            import hashlib as _hl
+            farbe = "#%02x%02x%02x" % tuple(int(_hl.md5(p.name.encode()).hexdigest()[i:i+2], 16) for i in (0, 2, 4))
+            from PIL import ImageDraw, ImageFont
+            im = Image.new("RGB", (900, 1200), farbe)
+            dr = ImageDraw.Draw(im)
+            dr.rectangle([60, 480, 840, 720], outline="#ffffff", width=4)
+            dr.text((90, 520), "nicht anzeigbar", fill="#ffffff", font=ImageFont.load_default(size=36))
+            dr.text((90, 580), p.name[:40], fill="#ffffff", font=ImageFont.load_default(size=24))
             im.save(z, quality=88)
     return z
 
