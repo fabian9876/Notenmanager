@@ -1,4 +1,4 @@
-const VERSION = "v2.4.0";
+const VERSION = "v2.4.1";
 
 self.addEventListener("install", (e) => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -10,7 +10,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   // API und Seiten immer frisch aus dem Netzwerk — nie cachen
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/export/") || e.request.mode === "navigate") {
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/export/") || url.pathname.startsWith("/bilder/") || url.pathname.startsWith("/media/") || e.request.mode === "navigate") {
     e.respondWith(fetch(e.request));
     return;
   }

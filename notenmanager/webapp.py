@@ -99,7 +99,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
 
     @app.after_request
     def no_cache_static(resp):
-        if request.path.startswith("/static/"):
+        if request.path.startswith(("/static/", "/bilder/", "/media/")):
             resp.headers["Cache-Control"] = "no-cache, must-revalidate"
         return resp
 
