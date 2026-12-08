@@ -74,8 +74,13 @@ def confirm(root: Path, doc_id: str) -> Path:
     if not row or row["status"] != "pruefung":
         raise ValueError("Dokument nicht in Prüfung")
     quelle = root / "zur_pruefung" / row["dateipfad"]
+    noten = [n for n in row["noten"].split(";") if n]
+    if not noten and row["arbeit_id"]:
+        arbeit = db.get_arbeit(con, row["arbeit_id"])
+        if arbeit and arbeit["noten"]:
+            noten = [n for n in arbeit["noten"].split(";") if n]
     eintrag = {"fach": row["fach"], "datum": row["datum"], "typ": row["typ"], "titel": row["titel"],
-               "noten": [n for n in row["noten"].split(";") if n]}
+               "noten": noten}
     return sorter.in_ablage(con, root / "Notenmanager", eintrag, quelle, doc_id)
 
 

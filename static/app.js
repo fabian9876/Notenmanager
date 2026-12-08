@@ -64,23 +64,33 @@ async function ladeArbeiten() {
   const list = await (await fetch("/api/arbeiten")).json();
   const grid = $("arbeitenGrid");
   grid.innerHTML = "";
+  grid.style.cssText = "display:flex;flex-direction:column;gap:14px";
   $("leerArbeiten").hidden = list.length > 0;
-  for (const a of list) {
-    const card = document.createElement("div");
-    card.className = "arbeit-card karte";
-    const schnitt = a.durchschnitt != null ? ` · Ø ${a.durchschnitt.toFixed(2)}` : "";
-    card.innerHTML = `
-      ${a.thumb ? `<img src="${a.thumb}" alt="">` : `<div class="arbeit-placeholder">🗒</div>`}
-      <div class="arbeit-meta">
-        <b>${a.titel || "Ohne Titel"}</b>
-        <span class="chip"><b>Fach</b>${a.fach || "–"}</span>
-        <span class="chip"><b>Datum</b>${a.datum || "–"}</span>
-        <span class="chip"><b>Typ</b>${a.typ || "–"}</span>
-        <span class="chip noten"><b>${a.anzahl} Foto(s)${a.offen ? ` · ${a.offen} offen` : ""}${schnitt}</b></span>
-      </div>`;
-    card.style.cursor = "pointer";
-    card.onclick = () => { history.pushState({}, "", `/arbeiten/${a.id}`); route(); };
-    grid.appendChild(card);
+  const gruppen = {};
+  for (const a of list) (gruppen[a.fach || "Sonstiges"] = gruppen[a.fach || "Sonstiges"] || []).push(a);
+  for (const [fach, arbeiten] of Object.entries(gruppen).sort((x, y) => x[0].localeCompare(y[0]))) {
+    const sec = document.createElement("div");
+    sec.innerHTML = `<div class="fach-head" style="padding:0 4px 8px"><span class="fach-ico">\ud83d\udcc1</span><b>${fach}</b><span class="chip">${arbeiten.length}\u00d7</span></div>`;
+    const inner = document.createElement("div");
+    inner.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px";
+    for (const a of arbeiten) {
+      const card = document.createElement("div");
+      card.className = "arbeit-card karte";
+      const schnitt = a.durchschnitt != null ? ` \u00b7 \u00d8 ${a.durchschnitt.toFixed(2)}` : "";
+      card.innerHTML = `
+        ${a.thumb ? `<img src="${a.thumb}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\'arbeit-placeholder\'>\ud83d\uddd2</div>'">` : `<div class="arbeit-placeholder">\ud83d\uddd2</div>`}
+        <div class="arbeit-meta">
+          <b>${a.titel || "Ohne Titel"}</b>
+          <span class="chip"><b>Datum</b>${a.datum || "\u2013"}</span>
+          <span class="chip"><b>Typ</b>${a.typ || "\u2013"}</span>
+          <span class="chip noten"><b>${a.anzahl} Foto(s)${a.offen ? ` \u00b7 ${a.offen} offen` : ""}${schnitt}</b></span>
+        </div>`;
+      card.style.cursor = "pointer";
+      card.onclick = () => { history.pushState({}, "", `/arbeiten/${a.id}`); route(); };
+      inner.appendChild(card);
+    }
+    sec.appendChild(inner);
+    grid.appendChild(sec);
   }
 }
 
