@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-v2.3.0-e8710a" alt="Release">
+  <img src="https://img.shields.io/badge/release-v2.4.0-e8710a" alt="Release">
   <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/Raspberry%20Pi-arm64-success" alt="ARM">
