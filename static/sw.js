@@ -1,4 +1,4 @@
-const VERSION = "v2.2.1";
+const VERSION = "v2.3.0";
 
 self.addEventListener("install", (e) => self.skipWaiting());
 self.addEventListener("activate", (e) => {
