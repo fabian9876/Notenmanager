@@ -43,7 +43,7 @@
       <div class="view-head"><h2>Arbeiten</h2><p>Fotos hochladen — die KI liest Fach, Datum und Note automatisch.</p></div>
       <div class="upload">
         <label for="fotosGlobal" class="manuell-btn primary" style="cursor:pointer">📷 Fotos hochladen</label>
-        <input type="file" id="fotosGlobal" multiple accept="image/*,.pdf" hidden>
+        <input type="file" id="fotosGlobal" multiple accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.bmp,.gif,.webp hidden>
         <span style="font-size:0.85rem;color:var(--text-dim)">lose Fotos → landen in „Unsortiert"</span>
         <span id="uploadStatus"></span>
       </div>
@@ -72,7 +72,7 @@
           <button type="button" class="test" id="btnArbeitLoeschen" style="background:var(--error-soft);color:var(--error)">🗑 Arbeit löschen</button>
         </div>
       </form>
-      <input type="file" id="arFotos" multiple accept="image/*,.pdf" hidden>
+      <input type="file" id="arFotos" multiple accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.bmp,.gif,.webp hidden>
       <form id="formNotiz" class="korrektur manuell-form" hidden>
         <input id="no-titel" placeholder="Titel (z. B. Mündliche Note)">
         <input id="no-noten" placeholder="Note (z. B. 2 oder 1+)" required>
