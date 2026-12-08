@@ -248,7 +248,7 @@ function renderDokument(grid, doc) {
   if (ok) ok.onclick = async () => {
     await post(`/api/dokumente/${doc.id}/uebernehmen`, {});
     toast("Übernommen ✔");
-    ladeArbeit(aktuelleArbeit); ladeArbeiten();
+    ladeArbeit(aktuelleArbeit); ladeArbeiten(); ladeUebersicht();
   };
   card.querySelector(".btn-re").onclick = async () => {
     const r = await post(`/api/dokumente/${doc.id}/erneut`, {});
