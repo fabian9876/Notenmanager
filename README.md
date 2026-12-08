@@ -220,6 +220,7 @@ python -m notenmanager.webapp          # Web-App lokal auf :6534
 | Datei hängt in „wartend“ | rote ⚠-Meldung in der App bzw. `docker logs notenmanager` zeigt den Grund; Worker retried 3× automatisch |
 | OCR erkennt nichts | Engine wechseln (⚙) oder Foto besser machen (Licht, flach, scharf); Rohtext in der Karte aufklappen |
 | Update-Button: `Permission denied` am Docker-Socket | `.env` anlegen: `echo "DOCKER_GID=$(getent group docker | cut -d: -f3)" > .env` (siehe `.env.example`), dann `docker compose up -d` neu |
+| Nur Lock-404 sichtbar | Login-URL aus `docker logs notenmanager` (Zeile LOGIN-URL) einmal oeffnen, dauerhaft in Settings |
 | Ollama/Immich nicht erreichbar | ⚙ → „Verbindungen testen"; URLs in `compose.yaml` / Einstellungen prüfen |
 
 ## Datenschutz
