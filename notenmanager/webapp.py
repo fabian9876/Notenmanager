@@ -428,9 +428,9 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
 def main() -> None:
     from waitress import serve
     app = create_app()
-    s = db.load_settings(db.connect(data_root))
+    s = db.load_settings(db.connect(config.DATA_ROOT))
     print("Notenmanager laeuft auf http://localhost:6534 (Handy: http://<PC-IP>:6534)", flush=True)
-    if gate and s.get("gate_path"):
+    if s.get("gate_path"):
         print(f"LOGIN-URL: http://<PI-IP>:6534/{s['gate_path']}  (einmalig oeffnen, dann dauerhaft eingeloggt)", flush=True)
     serve(app, host="0.0.0.0", port=6534)
 
