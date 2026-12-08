@@ -42,7 +42,7 @@
     <section class="view" id="view-arbeiten">
       <div class="view-head"><h2>Arbeiten</h2><p>Fotos hochladen — die KI liest Fach, Datum und Note automatisch.</p></div>
       <div class="upload">
-        <label style="font-size:0.9rem">Arbeiten werden automatisch erkannt, sobald Fotos hochgeladen oder aus Immich gezogen werden.</label>
+        <label style="font-size:0.9rem">Lege eine Arbeit an und lade alle Fotos dazu hoch — oder lass Immich/Auto-Sync die Fotos liefern.</label>
         <span id="uploadStatus"></span>
       </div>
       <form id="formNeueArbeit" class="korrektur manuell-form" hidden>
@@ -58,7 +58,8 @@
 
     <section class="view" id="view-arbeit" hidden>
       <button type="button" id="btnZurueck" class="manuell-btn" style="margin-bottom:12px">← Zurück</button>
-      <form id="formArbeit" class="korrektur manuell-form">
+      <div class="karte arbeit-header" id="arbeitHeader"></div>
+      <form id="formArbeit" class="korrektur manuell-form" hidden>
         <input id="ar-fach" placeholder="Fach">
         <input id="ar-datum" placeholder="12.12.2025" inputmode="numeric" pattern="[0-9.]{6,10}">
         <select id="ar-typ"></select>
@@ -66,14 +67,10 @@
         <input id="ar-noten" placeholder="Note für die ganze Arbeit (z. B. 2) — gilt für alle Fotos">
         <div style="display:flex;gap:8px">
           <button type="submit">Speichern</button>
-          <button type="button" class="test" id="btnArbeitLoeschen" style="background:var(--error-strong);color:#fff">🗑 Arbeit löschen</button>
+          <button type="button" class="test" id="btnArbeitLoeschen" style="background:var(--error-soft);color:var(--error)">🗑 Arbeit löschen</button>
         </div>
       </form>
-      <div class="upload" style="margin-top:12px">
-        <label for="arFotos" class="manuell-btn" style="cursor:pointer">📷 Fotos zu dieser Arbeit hinzufügen</label>
-        <input type="file" id="arFotos" multiple accept="image/*,.pdf" hidden>
-        <button type="button" id="btnNotiz" class="manuell-btn">＋ Notiz</button>
-      </div>
+      <input type="file" id="arFotos" multiple accept="image/*,.pdf" hidden>
       <form id="formNotiz" class="korrektur manuell-form" hidden>
         <input id="no-titel" placeholder="Titel (z. B. Mündliche Note)">
         <input id="no-noten" placeholder="Note (z. B. 2 oder 1+)" required>

@@ -288,3 +288,9 @@ main {
 .arbeit-card { position: relative; }
 .arbeit-del { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.9); }
 .thumb-wrap { position: relative; }
+
+.arbeit-header { margin-bottom: 14px; }
+#btnSaveAll {
+  position: sticky; bottom: 84px; z-index: 45;
+  box-shadow: var(--shadow-lg);
+}

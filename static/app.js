@@ -124,9 +124,11 @@ $("btnFab").onclick = () => {
     mb.innerHTML = `<div class="action-col">
       <button type="button" class="action-btn" id="actFotos">📷 Fotos hinzufügen</button>
       <button type="button" class="action-btn" id="actNotiz">✍️ Notiz eintragen</button>
+      <button type="button" class="action-btn" id="actEdit">✏️ Arbeit bearbeiten</button>
     </div>`;
     $("actFotos").onclick = () => { closeModal(); $("arFotos").click(); };
     $("actNotiz").onclick = () => { closeModal(); $("formNotiz").hidden = false; $("no-noten").focus(); };
+    $("actEdit").onclick = () => { closeModal(); $("formArbeit").hidden = false; $("ar-fach").focus(); };
   } else {
     openModal("Neue Arbeit", $("formNeueArbeit"));
     $("formNeueArbeit").hidden = false;
@@ -163,6 +165,20 @@ async function ladeArbeit(id) {
   $("btnSaveAll").hidden = true;
   $("ar-fach").value = a.fach; $("ar-datum").value = a.datum;
   $("ar-typ").value = a.typ; $("ar-titel").value = a.titel; $("ar-noten").value = a.noten || "";
+  $("arbeitHeader").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div>
+        <b style="font-size:1.2rem">${a.titel || "Ohne Titel"}</b>
+        <div class="chips" style="margin-top:8px">
+          <span class="chip"><b>Fach</b>${a.fach || "–"}</span>
+          <span class="chip"><b>Datum</b>${a.datum || "–"}</span>
+          <span class="chip"><b>Typ</b>${a.typ || "–"}</span>
+          ${a.noten ? `<span class="chip noten"><b>Note</b>${a.noten}</span>` : ""}
+        </div>
+      </div>
+      <button type="button" class="manuell-btn" id="btnArbeitEdit">✏️</button>
+    </div>`;
+  $("btnArbeitEdit").onclick = () => { $("formArbeit").hidden = !$("formArbeit").hidden; };
   const grid = $("dokuGrid");
   grid.innerHTML = "";
   $("leerDokus").hidden = d.dokumente.length > 0;
@@ -268,7 +284,7 @@ $("arFotos").addEventListener("change", async (e) => {
   statusLaden();
   setTimeout(() => ladeArbeit(aktuelleArbeit), 1500);
 });
-$("btnNotiz").onclick = () => { $("formNotiz").hidden = !$("formNotiz").hidden; };
+
 $("formNotiz").onsubmit = async (e) => {
   e.preventDefault();
   const r = await post(`/api/arbeiten/${aktuelleArbeit}/notiz`, {
