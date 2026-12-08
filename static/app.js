@@ -78,15 +78,25 @@ async function ladeArbeiten() {
       card.className = "arbeit-card karte";
       const schnitt = a.durchschnitt != null ? ` \u00b7 \u00d8 ${a.durchschnitt.toFixed(2)}` : "";
       card.innerHTML = `
-        ${a.thumb ? `<img src="${a.thumb}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\'arbeit-placeholder\'>\ud83d\uddd2</div>'">` : `<div class="arbeit-placeholder">\ud83d\uddd2</div>`}
+        <div class="thumb-wrap">${a.thumb ? `<img src="${a.thumb}" alt="" loading="lazy">` : ""}<div class="arbeit-placeholder" ${a.thumb ? "hidden" : ""}>\ud83d\uddd2</div></div>
         <div class="arbeit-meta">
           <b>${a.titel || "Ohne Titel"}</b>
           <span class="chip"><b>Datum</b>${a.datum || "\u2013"}</span>
           <span class="chip"><b>Typ</b>${a.typ || "\u2013"}</span>
           <span class="chip noten"><b>${a.anzahl} Foto(s)${a.offen ? ` \u00b7 ${a.offen} offen` : ""}${schnitt}</b></span>
-        </div>`;
+        </div>
+        <button type="button" class="del-btn arbeit-del" title="Arbeit löschen">\ud83d\uddd1</button>`;
+      const img = card.querySelector("img");
+      if (img) img.onerror = () => { img.hidden = true; card.querySelector(".arbeit-placeholder").hidden = false; };
       card.style.cursor = "pointer";
       card.onclick = () => { history.pushState({}, "", `/arbeiten/${a.id}`); route(); };
+      card.querySelector(".arbeit-del").onclick = async (e) => {
+        e.stopPropagation();
+        if (!confirm(`Arbeit „${a.titel || a.fach}" wirklich komplett löschen (alle Fotos + Dateien)?`)) return;
+        await fetch(`/api/arbeiten/${a.id}`, { method: "DELETE" });
+        toast("Arbeit gelöscht");
+        ladeArbeiten();
+      };
       inner.appendChild(card);
     }
     sec.appendChild(inner);

@@ -124,12 +124,22 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
                           d.get("typ", ""), d.get("titel", ""), noten=d.get("noten") or None)
         return jsonify({"ok": True})
 
+    def _dateien_loeschen(row):
+        """Löscht alle Dateien eines Dokuments (Prüfung, Ablage, Eingang) von der Platte."""
+        name = row["dateipfad"]
+        root = data_root.resolve()
+        for cand in [data_root / "zur_pruefung" / name, data_root / "eingang" / name, data_root / name]:
+            p = cand.resolve()
+            if p.exists() and root in p.parents:
+                p.unlink()
+        for p in (data_root / "Notenmanager").rglob(name):
+            if root in p.resolve().parents:
+                p.unlink()
+
     @app.delete("/api/arbeiten/<arbeit_id>")
     def arbeit_delete(arbeit_id):
         for r in db.dokumente_der_arbeit(con, arbeit_id):
-            p = (data_root / r["dateipfad"]).resolve()
-            if p.exists() and data_root.resolve() in p.parents:
-                p.unlink()
+            _dateien_loeschen(r)
         db.delete_arbeit(con, arbeit_id)
         _write_exports()
         return jsonify({"ok": True})
@@ -220,10 +230,12 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
         row = db.get_document(con, doc_id)
         if not row:
             return jsonify({"ok": False, "fehler": "nicht gefunden"}), 404
-        p = (data_root / row["dateipfad"]).resolve()
-        if p.exists() and data_root.resolve() in p.parents:
-            p.unlink()
+        _dateien_loeschen(row)
+        arbeit_id = row["arbeit_id"]
         db.delete_document(con, doc_id)
+        # leere Arbeit komplett mit entfernen
+        if arbeit_id and not db.dokumente_der_arbeit(con, arbeit_id):
+            db.delete_arbeit(con, arbeit_id)
         _write_exports()
         return jsonify({"ok": True})
 

@@ -284,3 +284,7 @@ main {
   box-shadow: 0 0 0 3px var(--surface);
 }
 .bottomnav a { position: relative; }
+
+.arbeit-card { position: relative; }
+.arbeit-del { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.9); }
+.thumb-wrap { position: relative; }
