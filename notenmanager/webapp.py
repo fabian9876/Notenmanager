@@ -388,7 +388,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
             return jsonify({"ok": True, "update_verfuegbar": local != remote,
                             "lokal": local[:8], "remote": remote[:8]})
         except Exception as e:
-            return jsonify({"ok": False, "update_verfuegbar": False, "fehler": str(e)})
+            return jsonify({"ok": False, "update_verfuegbar": False, "fehler": str(e)[:200]}), 200
 
     @app.post("/api/update")
     def update():
@@ -408,7 +408,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
             log.append(out.decode(errors="replace"))
             return jsonify({"ok": True, "log": "\n".join(log)[-3000:]})
         except Exception as e:
-            return jsonify({"ok": False, "fehler": str(e), "log": "\n".join(log)[-2000:]}), 500
+            return jsonify({"ok": False, "fehler": str(e), "log": "\n".join(log)[-2000:]}), 200
 
     @app.get("/api/einstellungen/test")
     def einstellungen_test():
