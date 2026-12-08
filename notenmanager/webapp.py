@@ -285,10 +285,17 @@ def create_app(data_root: Path = config.DATA_ROOT) -> Flask:
 
     def _docker_client():
         import os
-        import docker as docker_sdk
+        try:
+            import docker as docker_sdk
+        except ModuleNotFoundError:
+            return None, None, "docker-Modul fehlt im Image — Rebuild nötig"
         if not os.path.exists("/var/run/docker.sock") or not os.path.isdir("/host"):
             return None, None, "docker.sock oder /host-Mount fehlt (compose.yaml prüfen)"
-        client = docker_sdk.from_env()
+        try:
+            client = docker_sdk.from_env()
+        except Exception as e:
+            return None, None, (f"Docker-Socket nicht erreichbar: {e}. "
+                                "Fix: .env mit DOCKER_GID=$(getent group docker | cut -d: -f3), dann docker compose up -d --force-recreate")
         src = None
         try:
             for mt in client.containers.get(os.environ.get("HOSTNAME", "")).attrs["Mounts"]:

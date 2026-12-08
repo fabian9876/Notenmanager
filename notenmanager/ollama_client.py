@@ -17,10 +17,12 @@ Wenn ein Feld nicht erkennbar ist, nutze "Sonstiges" (typ), "unbekannt" (fach/ti
 
 
 def ist_erreichbar(ollama_url: str, timeout: float = 2.0) -> bool:
+    if not ollama_url or "://" not in ollama_url:
+        return False
     try:
-        with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=timeout) as r:
+        with urllib.request.urlopen(f"{ollama_url.rstrip('/')}/api/tags", timeout=timeout) as r:
             return r.status == 200
-    except (urllib.error.URLError, OSError, TimeoutError):
+    except Exception:
         return False
 
 
