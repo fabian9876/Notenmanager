@@ -22,6 +22,8 @@ const TYPEN = ["Klassenarbeit", "Hausaufgabe", "Zeugnis", "Notiz", "Sonstiges"];
 
 /* ---------- Router ---------- */
 let aktuelleArbeit = null;
+let settingsFaecher = [];
+let uebersichtAlle = [];
 let aktuelleArbeitData = null;
 const dirtyCards = new Set();
 
@@ -329,7 +331,6 @@ $("formNotiz").onsubmit = async (e) => {
 };
 
 /* ---------- Übersicht (unverändert) ---------- */
-let uebersichtAlle = [];
 function sparkline(verlauf) {
   const svg = $("verlaufSvg");
   svg.innerHTML = "";
@@ -427,7 +428,6 @@ $("fTyp").onchange = filterUndRender;
 $("verlaufZu").onclick = () => { $("verlaufBox").hidden = true; };
 
 /* ---------- Einstellungen ---------- */
-let settingsFaecher = [];
 const FACH_VORSCHLAEGE = ["Mathematik", "Deutsch", "Englisch", "Französisch", "Spanisch", "Latein",
   "Biologie", "Chemie", "Physik", "Informatik", "Geschichte", "Geografie", "Politik",
   "Gemeinschaftskunde", "Ethik", "Religion", "Kunst", "Musik", "Sport", "Wirtschaft", "Technik"];
