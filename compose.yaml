@@ -9,6 +9,7 @@ services:
     ports:
       - "6534:6534"
     environment:
+      - DOCKER_GID=${DOCKER_GID:-999}
       NM_OCR_ENGINE: tesseract
       NM_OLLAMA_URL: http://host.docker.internal:11434
       NM_MODEL: qwen2.5vl
