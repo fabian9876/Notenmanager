@@ -1,34 +1,34 @@
 <p align="center">
-  <img src="static/icon-512.png" alt="Notenmanager" width="96" style="border-radius:24px">
+  <img src="static/icon-512.png" alt="Notenmanager" width="110" style="border-radius:26px">
 </p>
 
 <h1 align="center">Notenmanager</h1>
 
 <p align="center">
   <b>Fotos von Arbeiten, Hausaufgaben und Zeugnissen automatisch pro Fach einsortieren — lokal, ohne Cloud.</b><br>
-  Ein Container. Dein Raspberry Pi oder PC. Prüfung bequem am Handy.
+  Ein Docker-Container auf deinem PC oder Raspberry Pi. Prüfung bequem am Handy. Deine Bilder verlassen nie dein Netzwerk.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-v2.4.1-e8710a" alt="Release">
+  <a href="https://github.com/fabian9876/Notenmanager/releases"><img src="https://img.shields.io/github/v/release/fabian9876/Notenmanager?color=e8710a" alt="Release"></a>
+  <a href="https://github.com/fabian9876/Notenmanager/stargazers"><img src="https://img.shields.io/github/stars/fabian9876/Notenmanager?style=social" alt="Stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/fabian9876/Notenmanager" alt="License"></a>
   <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/Raspberry%20Pi-arm64-success" alt="ARM">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/webapp-desktop.png" alt="Notenmanager am Desktop" width="49%">
-  <img src="docs/screenshots/webapp-mobile.png" alt="Notenmanager am Handy" width="24%">
+  <img src="docs/screenshots/webapp-desktop.png" alt="Notenmanager am Desktop" width="58%">
+  <img src="docs/screenshots/webapp-mobile.png" alt="Notenmanager am Handy" width="30%">
 </p>
 
----
+## Inhalt
 
-## Warum?
-
-Noten, Klassenarbeiten und Zeugnisse liegen als Fotos auf dem Handy — und landen irgendwo. Notenmanager macht daraus eine **Ordnung**: jede Arbeit bekommt Fach, Datum und Note, landet im passenden Ordner (`Notenmanager/<Fach>/<Jahr>/…`) und erscheint in einer sauberen Übersicht mit Durchschnitt pro Fach. **Alles lokal** — deine Bilder verlassen nie dein Netzwerk.
+- [Schnellstart](#schnellstart) · [Raspberry Pi](#raspberry-pi-als-247-server) · [Funktionen](#funktionen) · [So funktioniert's](#so-funktionierts) · [Architektur](#architektur) · [Konfiguration](#konfiguration-auszug) · [API](#api-auszug) · [FAQ](#faq) · [Troubleshooting](#troubleshooting) · [Lizenz](#lizenz)
 
 ## Schnellstart
+
+Voraussetzung: Docker.
 
 ```bash
 git clone https://github.com/fabian9876/Notenmanager.git
@@ -36,11 +36,11 @@ cd Notenmanager
 docker compose up -d --build
 ```
 
-Öffne **`http://localhost:6534`** — am Handy im WLAN: `http://<IP>:6534`. Beim ersten Start begrüßt dich ein Einrichtungs-Assistent. Danach einmal die **Login-URL** öffnen (steht in `docker logs notenmanager` und in den Einstellungen) — dann bleibst du angemeldet.
+Öffne **`http://localhost:6534`** — am Handy im WLAN: `http://<IP>:6534`. Einrichtungs-Assistent begrüßt dich; die **Login-URL** steht in `docker logs notenmanager` (Zeile `LOGIN-URL`) und später in den Einstellungen — einmal öffnen, dauerhaft eingeloggt.
 
 ```bash
-docker compose ps        # Status: healthy
-docker logs notenmanager # Logs (inkl. LOGIN-URL)
+docker compose ps          # Status: healthy
+docker logs notenmanager   # Logs inkl. LOGIN-URL
 ```
 
 ## Raspberry Pi als 24/7-Server
@@ -53,11 +53,11 @@ sudo usermod -aG docker pi && newgrp docker
 cd ~ && git clone https://github.com/fabian9876/Notenmanager.git && cd Notenmanager
 echo "DOCKER_GID=$(getent group docker | cut -d: -f3)" > .env   # für In-App-Update
 docker compose up -d --build
-sudo cp deploy/pi-notenmanager.service /etc/systemd/system/    # Autostart
+sudo cp deploy/pi-notenmanager.service /etc/systemd/system/    # Autostart nach Reboot
 sudo systemctl enable --now notenmanager
 ```
 
-- **Updates** komplett vom Handy: ⚙ → „🔄 Update installieren & neu starten" (git pull + Rebuild + Neustart)
+- **Updates komplett vom Handy:** ⚙ → „🔄 Update installieren & neu starten" (git pull + Rebuild + Neustart)
 - **Performance:** `NM_OCR_MAX_WIDTH: "1200"` in `compose.yaml` (weniger RAM/CPU beim OCR)
 - **Backup:** `tar czf backup.tgz -C ~/Notenmanager data/`
 
@@ -66,16 +66,16 @@ sudo systemctl enable --now notenmanager
 | Bereich | Details |
 |---|---|
 | 🗂 **Arbeiten** | Eine KA/HA/ein Zeugnis = eine Einheit; Batch-Upload aller Fotos, Duplikat-Erkennung (SHA256) |
-| 🤖 **Erkennung** | wahlweise **manuell** (Default), Tesseract lokal, Immich ML-OCR, Ollama Vision — Formate: JPG, HEIC/HEIF, PNG, WebP, TIFF, BMP, GIF, PDF |
-| ✍️ **Prüfen** | pro Foto nur Bereich/Note; Note der Arbeit gilt als Fallback; ein „Alle speichern"-Button; „✔ Übernehmen" |
+| 🤖 **Erkennung** | wahlweise **manuell** (Default), Tesseract lokal, Immich ML-OCR, Ollama Vision — JPG, HEIC/HEIF, PNG, WebP, TIFF, BMP, GIF, PDF |
+| ✍️ **Prüfen** | pro Foto nur Bereich/Note; Noten der Arbeit als Fallback; ein „Alle speichern"-Button; „✔ Übernehmen"; Vollbild-Lightbox per Tap |
 | 📁 **Ablage** | `Notenmanager/<Fach>/<Jahr>/NN_…` + `index.csv`; Immich-Alben pro Fach (`Noten – <Fach>`) |
 | 📊 **Übersicht** | gruppiert pro Fach, Suche/Filter, Verlauf-Chart, Durchschnitt, CSV-Export, komplettes Löschen |
-| 📱 **PWA** | installierbar aufs Handy (Vollbild, Icon, Offline-Cache, Service Worker) |
-| 🔒 **Sicherheit** | Login über geheime URL + HttpOnly-Cookie; ohne Login nur „404"; alles lokal |
+| 📱 **PWA** | installierbar aufs Handy (Vollbild, Icon, Offline-Cache, Service Worker, Dark Mode) |
+| 🔒 **Sicherheit** | Login über geheime URL + HttpOnly-Cookie; ohne Login nur „404" |
 | 🏠 **Home Assistant** | `export/sensoren.json` (Ø pro Fach) + REST-API |
 | 🔄 **Self-Update** | ein Klick in den Einstellungen |
 
-## Architektur
+## So funktioniert's
 
 ```
 Fotos (Upload / Android-App / Immich)
@@ -86,9 +86,13 @@ Fotos (Upload / Android-App / Immich)
    ▼  status=ablage → Notenmanager/<Fach>/<Jahr>/… + index.csv + HA-Export
 ```
 
-- **Backend:** Flask/Waitress, reine JSON-API, thread-lokale DB-Verbindungen
+**Kern-Pipeline** (`notenmanager/core.py`): `handle_upload` → `process_pending` → `confirm` → `manual_note`
+
+## Architektur
+
+- **Backend:** Flask/Waitress, reine JSON-API, thread-lokale SQLite-Verbindungen
 - **Frontend:** statische SPA (vanilla JS), clientseitiges Routing, Service Worker
-- **Kern-Pipeline** (`notenmanager/core.py`): `handle_upload` → `process_pending` → `confirm` → `manual_note`
+- **Worker:** eigener Prozess im Container, Job-Queue über DB-Status
 
 ## Konfiguration (Auszug)
 
@@ -100,7 +104,7 @@ Fotos (Upload / Android-App / Immich)
 | `NM_INTERVALL` | `10` | Worker-Intervall (s) |
 | `NM_OCR_MAX_WIDTH` | `1600` | OCR-Auflösung (Pi: 1200) |
 
-Alles Weitere bequem in ⚙ **Einstellungen** (OCR-Engine, URLs, Fächer als Chips, Verbindungstest, Login-URL, Abmelden, Daten löschen, Update).
+Alles Weitere bequem in ⚙ **Einstellungen** (Engine, URLs, Fächer als Chips, Verbindungstest, Login-URL, Abmelden, Daten löschen, Update).
 
 ## API (Auszug)
 
@@ -116,6 +120,13 @@ Basis `http://<IP>:6534` (Login-Cookie nötig):
 | `GET/POST /api/einstellungen` · `GET /api/einstellungen/test` | Settings |
 | `GET /api/update/check` · `POST /api/update` | Self-Update |
 | `DELETE /api/daten` | alle Daten löschen |
+
+## FAQ
+
+**Brauche ich OCR?** Nein — Engine „✍️ Nur manuell": Fotos sammeln, alles selbst eintragen. OCR ist optional.
+**Sind meine Fotos sicher?** Ja — alles lokal im Container. Nur bei extern angebundenem Immich/Ollama verlassen Bilder dein Netzwerk.
+**Geht das ohne Docker?** Prinzipiell ja: `pip install -r requirements.txt` + `python -m notenmanager.webapp` (OCR lokal braucht tesseract/poppler).
+**Wie update ich?** ⚙ → „🔄 Update installieren & neu starten" — oder klassisch `git pull && docker compose up -d --build`.
 
 ## Entwicklung
 
@@ -137,7 +148,7 @@ python tests/test_e2e.py -v            # kompletter Kern-Loop
 
 ## Datenschutz
 
-Fotos und Noten bleiben auf deinem Gerät — Verarbeitung komplett lokal im Container. Nur bei extern angebundenem Immich/Ollama verlassen Bilder dein Netzwerk an diesen Dienst. Keys liegen nur in `data/` (gitignored).
+Fotos und Noten bleiben auf deinem Gerät (gitignored `data/`). Keys liegen nur in der lokalen DB.
 
 ## Lizenz
 
