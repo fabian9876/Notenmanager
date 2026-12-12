@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="static/icon-512.png" alt="Notenmanager" width="110" style="border-radius:26px">
+  <img src="web/icon-512.png" alt="Notenmanager" width="110" style="border-radius:26px">
 </p>
 
 <h1 align="center">Notenmanager</h1>

@@ -1,7 +1,8 @@
 import os
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent  # Repo-Root
+WEB_DIR = PROJECT_ROOT / "web"
 DATA_ROOT = Path(os.environ.get("NM_DATA_DIR", str(PROJECT_ROOT)))
 
 EINGANG = DATA_ROOT / "eingang"

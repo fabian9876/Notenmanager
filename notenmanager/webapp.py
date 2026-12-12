@@ -5,7 +5,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-import config
+from notenmanager import config
 from flask import Flask, Response, jsonify, redirect, request, send_from_directory, send_file
 from werkzeug.utils import secure_filename
 from notenmanager import __version__, db, immich_client, ocr_engine, ollama_client, sorter, stats
@@ -13,7 +13,7 @@ from notenmanager import __version__, db, immich_client, ocr_engine, ollama_clie
 
 def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
     data_root = Path(data_root)
-    static_dir = config.PROJECT_ROOT / "static"
+    static_dir = config.WEB_DIR
     app = Flask(__name__, static_folder=str(static_dir), static_url_path="/static")
 
     eingang = data_root / "eingang"
@@ -52,6 +52,8 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         p = request.path
         if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico"):
             return None
+        if p == "/api/status":
+            return None  # Healthcheck ohne Login
         s = db.load_settings(con)
         gp = s.get("gate_path", "")
         if gp and p == f"/{gp}":

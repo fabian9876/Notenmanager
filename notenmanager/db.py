@@ -5,7 +5,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import config
+from notenmanager import config
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
