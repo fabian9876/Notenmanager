@@ -39,3 +39,5 @@ Details fürs Betreiben der Cloud: [docs/CLOUD.md](docs/CLOUD.md)
 ## Schnellstart
 
 | ERR_CONNECTION_REFUSED am Handy | Pi-IP prüfen (hostname -I), Firewall: sudo ufw allow 6534/tcp, vom Pi testen: curl mit LAN-IP auf /api/status, dann http://<PI-IP>:6534/login |
+
+| Nur über Tailscale/VPN erreichbar, soll aber lokal-only sein | `sudo ./deploy/lokal-only.sh` (blockiert Port 6534 auf tailscale0); rückgängig: `sudo ./deploy/lokal-only.sh remove`. Alternativ Modus „Cloud" in ⚙ für bewusste Fernerreichbarkeit |

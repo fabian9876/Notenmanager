@@ -528,7 +528,9 @@ def main() -> None:
     s = db.load_settings(db.connect(config.DATA_ROOT))
     print("Notenmanager laeuft auf http://localhost:6534 (Handy: http://<PC-IP>:6534)", flush=True)
     print("Login: http://<PI-IP>:6534/login  (Benutzer/Passwort siehe ERST-LOGIN im Log bzw. Einstellungen)", flush=True)
-    serve(app, host="0.0.0.0", port=6534)
+    import os
+    host = os.environ.get("NM_BIND_HOST", "0.0.0.0")
+    serve(app, host=host, port=6534)
 
 
 if __name__ == "__main__":

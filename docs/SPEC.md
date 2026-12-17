@@ -26,6 +26,7 @@ Fotos von Arbeiten, Hausaufgaben und Zeugnissen per Handy aufnehmen → automati
 | 2.7 | Erst-Login: Zugangsdaten via `NM_ADMIN_USER`/`NM_ADMIN_PASSWORD` oder random, einmalig ins Log (`ERST-LOGIN`) | create_app |
 | 2.8 | Secrets (Immich-Key) **verschlüsselt at rest** (Fernet, Key aus session_token via PBKDF2) | `db.encrypt_secret` |
 | 2.9 | `admin_hash`/`session_token` nie per API ausliefern | `masked_settings` |
+| 2.11 | Lokal-Modus hostseitig hart: `deploy/lokal-only.sh` blockiert Port auf tailscale0 (Docker publisht hostseitig) |
 | 2.10 | Pfade gegen Directory-Traversal geschützt; Uploads per SHA256 dedupliziert | webapp `_dateien_loeschen`, core |
 
 ---
