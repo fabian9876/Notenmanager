@@ -37,3 +37,5 @@
 Details fürs Betreiben der Cloud: [docs/CLOUD.md](docs/CLOUD.md)
 
 ## Schnellstart
+
+| ERR_CONNECTION_REFUSED am Handy | Pi-IP prüfen (hostname -I), Firewall: sudo ufw allow 6534/tcp, vom Pi testen: curl mit LAN-IP auf /api/status, dann http://<PI-IP>:6534/login |
