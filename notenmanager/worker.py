@@ -3,7 +3,7 @@ import time
 import uuid
 from pathlib import Path
 
-import config
+from notenmanager import config
 from notenmanager import db, ocr_engine
 
 

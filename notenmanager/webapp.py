@@ -5,7 +5,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-import config
+from notenmanager import config
 from flask import Flask, Response, jsonify, redirect, request, send_from_directory, send_file
 from werkzeug.utils import secure_filename
 from notenmanager import __version__, db, immich_client, ocr_engine, ollama_client, sorter, stats
@@ -13,7 +13,7 @@ from notenmanager import __version__, db, immich_client, ocr_engine, ollama_clie
 
 def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
     data_root = Path(data_root)
-    static_dir = config.PROJECT_ROOT / "static"
+    static_dir = config.WEB_DIR
     app = Flask(__name__, static_folder=str(static_dir), static_url_path="/static")
 
     eingang = data_root / "eingang"
@@ -44,6 +44,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         return d
 
     GATE_COOKIE = "nm_gate"
+    _gate_hits = {}  # ip -> [timestamps]
 
     @app.before_request
     def login_gate():
@@ -52,11 +53,20 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         p = request.path
         if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico"):
             return None
+        if p == "/api/status":
+            return None  # Healthcheck ohne Login
         s = db.load_settings(con)
         gp = s.get("gate_path", "")
         if gp and p == f"/{gp}":
+            import time
+            now = time.time()
+            hits = [t for t in _gate_hits.get(request.remote_addr, []) if now - t < 60]
+            if len(hits) >= 5:
+                return "<h1 style='font-family:sans-serif;text-align:center;margin-top:30vh'>⏳ 429</h1>", 429
+            _gate_hits[request.remote_addr] = hits + [now]
             resp = redirect("/")
-            resp.set_cookie(GATE_COOKIE, s.get("gate_token", ""), httponly=True, samesite="Strict")
+            resp.set_cookie(GATE_COOKIE, s.get("gate_token", ""), httponly=True, samesite="Strict",
+                            max_age=30 * 24 * 3600, secure=request.is_secure)
             return resp
         import hmac
         if hmac.compare_digest(request.cookies.get(GATE_COOKIE, ""), s.get("gate_token", "")):
@@ -85,6 +95,30 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         _write_exports()
         return jsonify({"ok": True})
 
+    @app.get("/api/lizenz")
+    def lizenz_get():
+        from notenmanager import license
+        s = db.load_settings(con)
+        key = s.get("license_key", "")
+        if key:
+            v = license.verify(key)
+            if v and v.get("ok"):
+                p = v["payload"]
+                return jsonify({"plan": p["plan"], "kunde": p.get("sub", ""),
+                                "gueltig_bis": p.get("exp", 0), "cloud": True})
+            return jsonify({"plan": "selfhosted", "lizenz_fehler": v.get("fehler", "ungueltig") if v else "ungueltig"})
+        return jsonify({"plan": "selfhosted", "cloud": False})
+
+    @app.post("/api/lizenz")
+    def lizenz_post():
+        from notenmanager import license
+        key = (request.get_json(force=True) or {}).get("key", "").strip()
+        v = license.verify(key)
+        if not v or not v.get("ok"):
+            return jsonify({"ok": False, "fehler": "Lizenz ungültig oder abgelaufen"}), 400
+        db.save_settings(con, {"license_key": key})
+        return jsonify({"ok": True, "plan": v["payload"]["plan"]})
+
     @app.errorhandler(404)
     def nicht_gefunden(e):
         if request.path.startswith("/api/"):
@@ -99,7 +133,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
 
     @app.after_request
     def no_cache_static(resp):
-        if request.path.startswith("/static/"):
+        if request.path.startswith(("/static/", "/bilder/", "/media/")):
             resp.headers["Cache-Control"] = "no-cache, must-revalidate"
         return resp
 
@@ -134,6 +168,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         engine = s.get("ocr_engine", "ollama")
         return jsonify({
             "version": __version__,
+        "plan": db.load_settings(con).get("license_key") and "cloud" or "selfhosted",
             "engine": engine,
             "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),

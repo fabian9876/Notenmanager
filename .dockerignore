@@ -1,6 +1,7 @@
 .git
 __pycache__
 *.pyc
+.github/
 eingang/
 zur_pruefung/
 Notenmanager/
@@ -10,3 +11,4 @@ settings.json
 android-app/
 docs/
 tests/
+.env
