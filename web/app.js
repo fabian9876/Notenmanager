@@ -505,6 +505,7 @@ async function ladeSettings() {
     }
   }
   $("language").value = s.language || LANG || "de";
+  $("setup_immer").value = s.setup_immer || "1";
   $("mode").value = s.mode || "lokal";
   $("cloudWarn").hidden = $("mode").value !== "cloud";
   $("cloudWarn").textContent = t("cloud_warn");
@@ -515,7 +516,7 @@ async function ladeSettings() {
 $("formSettings").onsubmit = async (e) => {
   e.preventDefault();
   const r = await post("/api/einstellungen", {
-    language: $("language").value, mode: $("mode").value,
+    language: $("language").value, mode: $("mode").value, setup_immer: $("setup_immer").value,
     ollama_url: $("ollama_url").value.trim(), model: $("model").value.trim(),
     ocr_engine: $("ocr_engine").value, intervall: parseInt($("intervall").value, 10) || 10,
     faecher: settingsFaecher,
@@ -582,8 +583,8 @@ $("btnUpdate").onclick = async () => {
 };
 
 /* ---------- Setup-Assistent ---------- */
-const setupState = { step: 0, engine: "tesseract", lang: "de", mode: "lokal" };
-const SETUP_STEPS = 6;
+const setupState = { step: 0, engine: "tesseract", lang: "de", mode: "lokal", user: "", pass: "" };
+const SETUP_STEPS = 7;
 const FACH_DEFAULT = "Mathematik, Deutsch, Englisch, Französisch, Latein, Biologie, Chemie, Physik, Informatik, Geschichte, Geografie, Politik, Ethik, Religion, Kunst, Musik, Sport, Wirtschaft";
 function setupSlide(html) {
   $("setupBody").innerHTML = `<div class="setup-slide">${html}</div>`;
@@ -602,6 +603,14 @@ function renderSetup() {
     $("s-lang").onchange = () => { setupState.lang = $("s-lang").value; setLang(setupState.lang); };
     $("setupNext").textContent = "Los geht's →";
   } else if (s === 1) {
+    setupSlide(`<h2>🔒 Zugang festlegen</h2><p class="sub">Benutzername & Passwort für den Login — mínimo 8 Zeichen:</p>
+      <label>Benutzername<input id="s-user" type="text" placeholder="z. B. fabian" autocomplete="username"></label>
+      <label>Passwort<input id="s-pass" type="password" placeholder="mind. 8 Zeichen" autocomplete="new-password"></label>`);
+    $("s-user").value = setupState.user; $("s-pass").value = setupState.pass;
+    $("s-user").oninput = () => setupState.user = $("s-user").value;
+    $("s-pass").oninput = () => setupState.pass = $("s-pass").value;
+    $("setupNext").textContent = "Weiter →";
+  } else if (s === 2) {
     setupSlide(`<h2>Zugriff: lokal oder Cloud?</h2><p class="sub">Wie soll der Notenmanager erreichbar sein?</p>
       <button type="button" class="setup-option ${setupState.mode === "lokal" ? "sel" : ""}" data-mode="lokal">
         <span class="ico">🏠</span><span><b>Lokal</b><small>Nur im Heimnetz — empfohlen, maximal sicher</small></span></button>
@@ -611,7 +620,7 @@ function renderSetup() {
       b.onclick = () => { setupState.mode = b.dataset.mode;
         document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("sel", x === b)); });
     $("setupNext").textContent = "Weiter →";
-  } else if (s === 2) {
+  } else if (s === 3) {
     const opts = [
       ["off", "✍️", "Nur manuell", "Fotos sammeln, alles selbst eintragen — am schnellsten"],
       ["immich", "📸", "Immich ML-OCR", "Nutzt deinen Immich-Server — beste Erkennung"],
@@ -626,13 +635,13 @@ function renderSetup() {
       b.onclick = () => { setupState.engine = b.dataset.engine;
         document.querySelectorAll(".setup-option").forEach((x) => x.classList.toggle("sel", x === b)); });
     $("setupNext").textContent = "Weiter →";
-  } else if (s === 3) {
+  } else if (s === 4) {
     setupSlide(`<h2>Dienste verbinden</h2><p class="sub">Optional — leer lassen zum Überspringen:</p>
       <label>Immich-Server<input id="s-immich" type="text" placeholder="http://192.168.1.20:2283"></label>
       <label>Immich-API-Key<input id="s-key" type="password" placeholder="x-api-key …"></label>
       <label>Ollama-URL<input id="s-ollama" type="text" placeholder="http://192.168.1.20:11434"></label>`);
     $("setupNext").textContent = "Weiter →";
-  } else if (s === 4) {
+  } else if (s === 5) {
     setupSlide(`<h2>Deine Fächer</h2><p class="sub">Kommagetrennt — die OCR erkennt daraus das Fach:</p>
       <label>Fächer<input id="s-faecher" type="text" value="${FACH_DEFAULT}"></label>`);
     $("setupNext").textContent = "Fertig 🎉";
@@ -641,7 +650,12 @@ function renderSetup() {
 async function closeSetup(finished) {
   try {
     if (finished) {
-      const d = { ocr_engine: setupState.engine, language: setupState.lang, mode: setupState.mode };
+      if (setupState.user && setupState.pass) {
+        await post("/api/setup/zugang", { user: setupState.user, pass: setupState.pass }).catch(() => {});
+      }
+      const st = await (await fetch("/api/status")).json();
+      const d = { ocr_engine: setupState.engine, language: setupState.lang, mode: setupState.mode,
+                 last_seen_version: st.version };
       if ($("s-immich")) d.immich_url = $("s-immich").value.trim();
       if ($("s-key")) d.immich_api_key = $("s-key").value.trim();
       if ($("s-ollama")) d.ollama_url = $("s-ollama").value.trim();
@@ -672,6 +686,15 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("setupOverlay").hidden) closeSetup(false);
 });
 async function checkOnboarding() {
+  try {
+    const st = await (await fetch("/api/status")).json();
+    const s = await (await fetch("/api/einstellungen")).json();
+    const neu = s.onboarding_done !== "1" || (s.setup_immer !== "0" && s.last_seen_version !== st.version);
+    if (neu) { $("setupOverlay").hidden = false; setupState.step = 0; renderSetup(); }
+    return;
+  } catch (e) { /* ... */ }
+}
+async function checkOnboardingAlt() {
   const s = await (await fetch("/api/einstellungen")).json();
   if (s.onboarding_done !== "1") { setupState.step = 0; $("setupOverlay").hidden = false; renderSetup(); }
   const st = await (await fetch("/api/status")).json();

@@ -119,6 +119,8 @@ def default_settings() -> dict:
         "mode": "lokal",
         "language": "de",
         "license_key": "",
+        "last_seen_version": "",
+        "setup_immer": "1",
     }
 
 

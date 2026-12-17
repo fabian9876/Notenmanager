@@ -182,6 +182,21 @@ document.getElementById('b').onclick = async () => {
         return jsonify({"ok": False, "installiert": False,
                         "anleitung": "docker exec -u root notenmanager sh -c 'apt-get update && apt-get install -y tesseract-ocr tesseract-ocr-deu'"}), 200
 
+    @app.post("/api/setup/zugang")
+    def setup_zugang():
+        """Während der Einführung: Benutzername/Passwort festlegen (Session nötig)."""
+        d = request.get_json(force=True) or {}
+        user = (d.get("user") or "").strip()
+        pw = d.get("pass") or ""
+        if len(user) < 3 or len(pw) < 8:
+            return jsonify({"ok": False, "fehler": "Benutzername ≥ 3 Zeichen, Passwort ≥ 8 Zeichen"}), 400
+        db.set_admin(con, user, pw)
+        import secrets
+        db.save_settings(con, {"session_token": secrets.token_urlsafe(32)})
+        resp = jsonify({"ok": True})
+        resp.delete_cookie(SESSION_COOKIE)  # neu anmelden mit neuem Zugang
+        return resp
+
     @app.errorhandler(404)
     def nicht_gefunden(e):
         if request.path.startswith("/api/"):
