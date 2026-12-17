@@ -689,7 +689,7 @@ async function checkOnboarding() {
   try {
     const st = await (await fetch("/api/status")).json();
     const s = await (await fetch("/api/einstellungen")).json();
-    const neu = s.onboarding_done !== "1" || (s.setup_immer !== "0" && s.last_seen_version !== st.version);
+    const neu = !st.admin_set || s.onboarding_done !== "1" || (s.setup_immer !== "0" && s.last_seen_version !== st.version);
     if (neu) { $("setupOverlay").hidden = false; setupState.step = 0; renderSetup(); }
     return;
   } catch (e) { /* ... */ }

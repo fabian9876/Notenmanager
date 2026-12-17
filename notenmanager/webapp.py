@@ -3,6 +3,7 @@ import hashlib
 import io
 import tempfile
 import uuid
+import os
 from pathlib import Path
 
 from notenmanager import config
@@ -28,12 +29,10 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         import secrets
         if not s0.get("session_token"):
             db.save_settings(con, {"session_token": secrets.token_urlsafe(32)})
-        if not s0.get("admin_user"):
-            import os
-            user = os.environ.get("NM_ADMIN_USER", "admin")
-            pw = os.environ.get("NM_ADMIN_PASSWORD") or secrets.token_urlsafe(12)
-            db.set_admin(con, user, pw)
-            print(f"ERST-LOGIN: Benutzer={user}  Passwort={pw}  (in Einstellungen änderbar)", flush=True)
+        # Admin wird NICHT automatisch angelegt — ohne Zugang zeigt /login "Zugang anlegen"
+        if os.environ.get("NM_ADMIN_USER") and os.environ.get("NM_ADMIN_PASSWORD"):
+            import os as _os
+            db.set_admin(con, _os.environ["NM_ADMIN_USER"], _os.environ["NM_ADMIN_PASSWORD"])
     db.migrate_legacy(con, data_root)
 
     def _write_exports():
@@ -63,17 +62,26 @@ input{width:100%;box-sizing:border-box;min-height:46px;margin-bottom:12px;paddin
 button{width:100%;min-height:48px;border:none;border-radius:12px;background:#e8710a;color:#fff;font-size:17px;font-weight:600;cursor:pointer}
 .err{color:#ff3b30;font-size:13px;text-align:center;min-height:18px}
 </style></head><body><form class="card" onsubmit="return false">
-<h1>🗂️ Notenmanager</h1><p>Anmelden</p>
+<h1>🗂️ Notenmanager</h1><p id="sub">Anmelden</p>
 <input id="u" placeholder="Benutzername" autocomplete="username" autofocus>
 <input id="p" type="password" placeholder="Passwort" autocomplete="current-password">
 <div class="err" id="e"></div>
 <button id="b">Anmelden</button></form>
 <script>
+fetch('/api/status').then(r=>r.json()).then(s=>{
+  if (!s.admin_set) {
+    document.getElementById('sub').textContent = 'Erstes Mal? Zugang anlegen';
+    document.getElementById('b').textContent = 'Zugang anlegen';
+  }
+});
 document.getElementById('b').onclick = async () => {
-  const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'},
+  if (!window.adminSet) { /* wird unten gesetzt */ }
+  const isFirst = document.getElementById('b').textContent === 'Zugang anlegen';
+  const url = isFirst ? '/api/setup/zugang' : '/api/login';
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({user: u.value, pass: p.value})});
   if (r.ok) location.href = '/';
-  else document.getElementById('e').textContent = 'Benutzername oder Passwort falsch';
+  else document.getElementById('e').textContent = isFirst ? 'Angaben ungültig (min. 3 / 8 Zeichen)' : 'Benutzername oder Passwort falsch';
 };
 </script></body></html>"""
 
@@ -82,7 +90,7 @@ document.getElementById('b').onclick = async () => {
         if not gate:
             return None
         p = request.path
-        if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico", "/login", "/api/status", "/api/login"):
+        if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico", "/login", "/api/status", "/api/login", "/api/setup/zugang"):
             return None
         s = db.load_settings(con)
         import hmac
@@ -188,6 +196,12 @@ document.getElementById('b').onclick = async () => {
         d = request.get_json(force=True) or {}
         user = (d.get("user") or "").strip()
         pw = d.get("pass") or ""
+        import hmac
+        s = db.load_settings(con)
+        if s.get("admin_user"):
+            # Admin existiert -> Endpoint nur mit gültiger Session nutzbar
+            if not hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), s.get("session_token", "")):
+                return jsonify({"ok": False, "fehler": "nicht angemeldet"}), 401
         if len(user) < 3 or len(pw) < 8:
             return jsonify({"ok": False, "fehler": "Benutzername ≥ 3 Zeichen, Passwort ≥ 8 Zeichen"}), 400
         db.set_admin(con, user, pw)
@@ -247,6 +261,7 @@ document.getElementById('b').onclick = async () => {
         return jsonify({
             "version": __version__,
         "plan": db.load_settings(con).get("license_key") and "cloud" or "selfhosted",
+        "admin_set": bool(db.load_settings(con).get("admin_user")),
             "engine": engine,
             "ocr_bereit": (db.load_settings(con).get("ocr_engine") != "tesseract") or ocr_engine.tesseract_verfuegbar(),
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),
@@ -542,7 +557,7 @@ def main() -> None:
     app = create_app()
     s = db.load_settings(db.connect(config.DATA_ROOT))
     print("Notenmanager laeuft auf http://localhost:6534 (Handy: http://<PC-IP>:6534)", flush=True)
-    print("Login: http://<PI-IP>:6534/login  (Benutzer/Passwort siehe ERST-LOGIN im Log bzw. Einstellungen)", flush=True)
+    print("Login: http://<PI-IP>:6534/login  (beim ersten Mal: Zugang direkt anlegen)", flush=True)
     import os
     host = os.environ.get("NM_BIND_HOST", "0.0.0.0")
     serve(app, host=host, port=6534)
