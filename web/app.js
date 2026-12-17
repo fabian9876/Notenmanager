@@ -526,6 +526,15 @@ $("formSettings").onsubmit = async (e) => {
 };
 $("mode").onchange = () => { $("cloudWarn").hidden = $("mode").value !== "cloud"; $("cloudWarn").textContent = t("cloud_warn"); };
 $("language").onchange = () => setLang($("language").value);
+$("btnTess").onclick = async () => {
+  $("btnTess").disabled = true;
+  const r = await post("/api/tesseract/install", {});
+  if (r.ok && r.installiert) toast(t("tess_ok"));
+  else if (r.anleitung) toast(t("tess_anleitung") + r.anleitung, true);
+  else toast(r.fehler || "Fehler", true);
+  $("btnTess").disabled = false;
+  statusLaden();
+};
 $("btnLicense").onclick = async () => {
   const r = await post("/api/lizenz", { key: $("license_key").value });
   toast(r.ok ? t("license_set_ok") : t("license_bad"), !r.ok);

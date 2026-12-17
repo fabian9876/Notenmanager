@@ -119,6 +119,18 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         db.save_settings(con, {"license_key": key})
         return jsonify({"ok": True, "plan": v["payload"]["plan"]})
 
+    @app.post("/api/tesseract/install")
+    def tesseract_install():
+        """Tesseract nachladen — klappt nur wenn Container als root läuft, sonst Anleitung."""
+        import os, shutil, subprocess
+        if os.geteuid() == 0:
+            r = subprocess.run(["sh", "-c", "apt-get update -qq && apt-get install -y -qq tesseract-ocr tesseract-ocr-deu"],
+                               capture_output=True, text=True, timeout=300)
+            return jsonify({"ok": r.returncode == 0, "installiert": ocr_engine.tesseract_verfuegbar(),
+                            "log": (r.stdout + r.stderr)[-800:]})
+        return jsonify({"ok": False, "installiert": False,
+                        "anleitung": "docker exec -u root notenmanager sh -c 'apt-get update && apt-get install -y tesseract-ocr tesseract-ocr-deu'"}), 200
+
     @app.errorhandler(404)
     def nicht_gefunden(e):
         if request.path.startswith("/api/"):
@@ -170,7 +182,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
             "version": __version__,
         "plan": db.load_settings(con).get("license_key") and "cloud" or "selfhosted",
             "engine": engine,
-            "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
+            "ocr_bereit": (db.load_settings(con).get("ocr_engine") != "tesseract") or ocr_engine.tesseract_verfuegbar(),
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),
             "worker_alive": db.worker_alive(con),
             "worker_last_run": db.last_run(con),

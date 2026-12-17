@@ -6,8 +6,10 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 FROM python:3.12-slim
 
+ARG INSTALL_TESSERACT=0
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    tesseract-ocr tesseract-ocr-deu poppler-utils \
+    poppler-utils \
+    $(if [ "$INSTALL_TESSERACT" = "1" ]; then echo "tesseract-ocr tesseract-ocr-deu"; fi) \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -g 1000 app && useradd -u 1000 -g 1000 -m -s /bin/sh app
 

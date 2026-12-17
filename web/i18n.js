@@ -32,6 +32,8 @@ const I18N = {
     plan_cta_cloud: "☁️ Cloud anfragen", plan_cta_local: "⬇️ Self-Host Anleitung",
     plan_active: "Aktiver Plan", plan_key: "Lizenz-Key (Cloud)", plan_verify: "Key prüfen", plan_valid: "gültig bis",
     license_set_ok: "Lizenz aktiviert ✔", license_bad: "Key ungültig/abgelaufen",
+    tess_btn: "🧩 Tesseract nachladen", tess_hint: "Nur nötig bei Engine „Tesseract“ — im Standard-Image nicht installiert.", tess_ok: "Tesseract installiert ✔", tess_anleitung: "Anleitung:
+",
     feat_compare: "Lokal: alles · Cloud: alles + verwaltet",   },
   en: {
     nav_arbeiten: "Exams", nav_uebersicht: "Overview", nav_einstell: "Settings", nav_about: "About",
@@ -65,6 +67,10 @@ const I18N = {
     plan_cta_cloud: "☁️ Request Cloud", plan_cta_local: "⬇️ Self-host guide",
     plan_active: "Active plan", plan_key: "License key (Cloud)", plan_verify: "Verify key", plan_valid: "valid until",
     license_set_ok: "License activated ✔", license_bad: "Key invalid/expired",
+    tess_btn: "🧩 Tesseract nachladen", tess_hint: "Nur nötig bei Engine „Tesseract“ — im Standard-Image nicht installiert.", tess_ok: "Tesseract installiert ✔", tess_anleitung: "Anleitung:
+",
+    tess_btn: "🧩 Install Tesseract", tess_hint: "Only needed for engine „Tesseract“ — not in the default image.", tess_ok: "Tesseract installed ✔", tess_anleitung: "Instructions:
+",
     feat_compare: "Local: everything · Cloud: everything + managed",   },
 };
 let LANG = localStorage.getItem("nm_lang") || "de";

@@ -61,8 +61,17 @@ def bild_text(bild_pfad, sprache: str = "deu") -> str:
             ["tesseract", str(tmp), "stdout", "-l", sprache, "--psm", "6"],
             capture_output=True, text=True, timeout=180)
     if r.returncode != 0:
+        if "not found" in r.stderr or r.returncode == 127:
+            raise RuntimeError("Tesseract nicht installiert (Image ohne tesseract gebaut). "
+                               "Engine wechseln (manuell/Immich/Ollama) oder Tesseract nachladen: "
+                               "docker exec -u root notenmanager sh -c 'apt-get update && apt-get install -y tesseract-ocr tesseract-ocr-deu'")
         raise RuntimeError(f"tesseract-Fehler: {r.stderr.strip()}")
     return r.stdout
+
+
+def tesseract_verfuegbar() -> bool:
+    import shutil
+    return shutil.which("tesseract") is not None
 
 
 def preview_jpg(pfad, ziel) -> Path:
