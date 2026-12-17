@@ -510,7 +510,7 @@ async function ladeSettings() {
   $("cloudWarn").textContent = t("cloud_warn");
   $("immich_url").value = s.immich_url || "";
   $("immich_api_key").value = s.immich_api_key || "";
-  $("gateLine").textContent = s.gate_url ? "\ud83d\udd12 Login-URL: " + s.gate_url : "";
+  $("gateLine").textContent = "🔒 " + (LANG === "en" ? "Signed in as: " : "Angemeldet als: ") + (s.admin_user || "admin");
 }
 $("formSettings").onsubmit = async (e) => {
   e.preventDefault();
@@ -526,6 +526,12 @@ $("formSettings").onsubmit = async (e) => {
 };
 $("mode").onchange = () => { $("cloudWarn").hidden = $("mode").value !== "cloud"; $("cloudWarn").textContent = t("cloud_warn"); };
 $("language").onchange = () => setLang($("language").value);
+$("btnPw").onclick = async () => {
+  const s = await (await fetch("/api/einstellungen")).json();
+  const r = await post("/api/passwort", { user: s.admin_user, alt: $("pw_alt").value, neu: $("pw_neu").value });
+  toast(r.ok ? (LANG === "en" ? "Password changed — please sign in again" : "Passwort geändert — bitte neu anmelden") : (r.fehler || "Fehler"), !r.ok);
+  if (r.ok) setTimeout(() => { location.href = "/api/logout"; }, 1200);
+};
 $("btnTess").onclick = async () => {
   $("btnTess").disabled = true;
   const r = await post("/api/tesseract/install", {});

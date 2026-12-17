@@ -25,10 +25,15 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
     con = db.ConProxy(data_root)
     if gate:
         s0 = db.load_settings(con)
-        if not s0.get("gate_path"):
-            import secrets
-            db.save_settings(con, {"gate_path": secrets.token_urlsafe(18),
-                                   "gate_token": secrets.token_urlsafe(32)})
+        import secrets
+        if not s0.get("session_token"):
+            db.save_settings(con, {"session_token": secrets.token_urlsafe(32)})
+        if not s0.get("admin_user"):
+            import os
+            user = os.environ.get("NM_ADMIN_USER", "admin")
+            pw = os.environ.get("NM_ADMIN_PASSWORD") or secrets.token_urlsafe(12)
+            db.set_admin(con, user, pw)
+            print(f"ERST-LOGIN: Benutzer={user}  Passwort={pw}  (in Einstellungen änderbar)", flush=True)
     db.migrate_legacy(con, data_root)
 
     def _write_exports():
@@ -43,42 +48,88 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
             d["bild"] = f"/media/{d['dateipfad']}"
         return d
 
-    GATE_COOKIE = "nm_gate"
-    _gate_hits = {}  # ip -> [timestamps]
+    SESSION_COOKIE = "nm_session"
+    _login_hits = {}  # ip -> [timestamps]
+
+    LOGIN_PAGE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notenmanager — Login</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;background:#f2f2f7;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+.card{background:#fff;border-radius:20px;padding:28px;width:100%;max-width:340px;box-shadow:0 8px 28px rgba(0,0,0,.1)}
+h1{font-size:22px;margin:0 0 4px;text-align:center}
+p{color:#8e8e93;font-size:13px;text-align:center;margin:0 0 18px}
+input{width:100%;box-sizing:border-box;min-height:46px;margin-bottom:12px;padding:12px 14px;border-radius:12px;border:1px solid #d1d1d6;font-size:17px}
+button{width:100%;min-height:48px;border:none;border-radius:12px;background:#e8710a;color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+.err{color:#ff3b30;font-size:13px;text-align:center;min-height:18px}
+</style></head><body><form class="card" onsubmit="return false">
+<h1>🗂️ Notenmanager</h1><p>Anmelden</p>
+<input id="u" placeholder="Benutzername" autocomplete="username" autofocus>
+<input id="p" type="password" placeholder="Passwort" autocomplete="current-password">
+<div class="err" id="e"></div>
+<button id="b">Anmelden</button></form>
+<script>
+document.getElementById('b').onclick = async () => {
+  const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({user: u.value, pass: p.value})});
+  if (r.ok) location.href = '/';
+  else document.getElementById('e').textContent = 'Benutzername oder Passwort falsch';
+};
+</script></body></html>"""
 
     @app.before_request
     def login_gate():
         if not gate:
             return None
         p = request.path
-        if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico"):
+        if p.startswith("/static/") or p in ("/manifest.webmanifest", "/favicon.ico", "/login", "/api/status", "/api/login"):
             return None
-        if p == "/api/status":
-            return None  # Healthcheck ohne Login
         s = db.load_settings(con)
-        gp = s.get("gate_path", "")
-        if gp and p == f"/{gp}":
-            import time
-            now = time.time()
-            hits = [t for t in _gate_hits.get(request.remote_addr, []) if now - t < 60]
-            if len(hits) >= 5:
-                return "<h1 style='font-family:sans-serif;text-align:center;margin-top:30vh'>⏳ 429</h1>", 429
-            _gate_hits[request.remote_addr] = hits + [now]
-            resp = redirect("/")
-            resp.set_cookie(GATE_COOKIE, s.get("gate_token", ""), httponly=True, samesite="Strict",
-                            max_age=30 * 24 * 3600, secure=request.is_secure)
-            return resp
         import hmac
-        if hmac.compare_digest(request.cookies.get(GATE_COOKIE, ""), s.get("gate_token", "")):
+        if hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), s.get("session_token", "")):
             return None
         if p.startswith("/api/"):
             return jsonify({"ok": False, "fehler": "nicht angemeldet"}), 401
-        return "<h1 style='font-family:sans-serif;text-align:center;margin-top:30vh'>🔒 404</h1>", 404
+        return redirect("/login")
+
+    @app.get("/login")
+    def login_page():
+        return LOGIN_PAGE
+
+    @app.post("/api/login")
+    def login():
+        import time
+        now = time.time()
+        ip = request.remote_addr
+        hits = [t for t in _login_hits.get(ip, []) if now - t < 60]
+        if len(hits) >= 5:
+            return jsonify({"ok": False, "fehler": "zu viele Versuche — 1 Minute warten"}), 429
+        _login_hits[ip] = hits + [now]
+        d = request.get_json(force=True) or {}
+        if db.verify_admin(con, d.get("user", ""), d.get("pass", "")):
+            resp = jsonify({"ok": True})
+            resp.set_cookie(SESSION_COOKIE, db.load_settings(con)["session_token"],
+                            httponly=True, samesite="Strict", max_age=30 * 24 * 3600, secure=request.is_secure)
+            return resp
+        return jsonify({"ok": False, "fehler": "falsch"}), 401
+
+    @app.post("/api/passwort")
+    def passwort():
+        d = request.get_json(force=True) or {}
+        if not db.verify_admin(con, d.get("user", ""), d.get("alt", "")):
+            return jsonify({"ok": False, "fehler": "altes Passwort falsch"}), 400
+        db.set_admin(con, d.get("user", ""), d.get("neu", ""))
+        # Session invalidieren: neues Token -> alle Sessions raus
+        import secrets
+        db.save_settings(con, {"session_token": secrets.token_urlsafe(32)})
+        resp = jsonify({"ok": True})
+        resp.delete_cookie(SESSION_COOKIE)
+        return resp
 
     @app.get("/api/logout")
     def logout():
         resp = redirect("/")
-        resp.delete_cookie(GATE_COOKIE)
+        resp.delete_cookie(SESSION_COOKIE)
         return resp
 
     @app.delete("/api/daten")
@@ -384,8 +435,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
     @app.get("/api/einstellungen")
     def einstellungen_get():
         s = db.masked_settings(con)
-        if gate and s.get("gate_path"):
-            s["gate_url"] = f"{request.host_url.rstrip('/')}/{s['gate_path']}"
+        s["admin_user"] = s.get("admin_user", "")
         return jsonify(s)
 
     @app.post("/api/einstellungen")
@@ -477,8 +527,7 @@ def main() -> None:
     app = create_app()
     s = db.load_settings(db.connect(config.DATA_ROOT))
     print("Notenmanager laeuft auf http://localhost:6534 (Handy: http://<PC-IP>:6534)", flush=True)
-    if s.get("gate_path"):
-        print(f"LOGIN-URL: http://<PI-IP>:6534/{s['gate_path']}  (einmalig oeffnen, dann dauerhaft eingeloggt)", flush=True)
+    print("Login: http://<PI-IP>:6534/login  (Benutzer/Passwort siehe ERST-LOGIN im Log bzw. Einstellungen)", flush=True)
     serve(app, host="0.0.0.0", port=6534)
 
 

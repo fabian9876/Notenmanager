@@ -177,6 +177,13 @@
           </div>
         </label>
         <p class="version" id="gateLine"></p>
+        <label>Passwort ändern
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <input id="pw_alt" type="password" placeholder="aktuelles Passwort" autocomplete="current-password">
+            <input id="pw_neu" type="password" placeholder="neues Passwort" autocomplete="new-password">
+            <button type="button" class="test" id="btnPw">Passwort ändern</button>
+          </div>
+        </label>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button type="button" class="test" id="btnLogout">🔒 Abmelden</button>
           <button type="button" class="test" id="btnDatenLoeschen" style="background:var(--error-soft);color:var(--error)">🗑 Alle Daten löschen</button>

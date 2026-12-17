@@ -1,3 +1,4 @@
+import hmac
 import json
 import os
 import sqlite3
@@ -112,8 +113,9 @@ def default_settings() -> dict:
         "intervall": "10",
         "faecher": json.dumps(list(FACH_VORSCHLAEGE), ensure_ascii=False),
         "onboarding_done": "0",
-        "gate_path": "",
-        "gate_token": "",
+        "admin_user": "",
+        "admin_hash": "",
+        "session_token": "",
         "mode": "lokal",
         "language": "de",
         "license_key": "",
@@ -164,7 +166,7 @@ def _fernet(con: sqlite3.Connection):
     """Schlüssel aus gate_token abgeleitet — Token roh aus DB (kein Rekursion)."""
     import base64, hashlib
     from cryptography.fernet import Fernet
-    row = con.execute("SELECT value FROM settings WHERE key='gate_token'").fetchone()
+    row = con.execute("SELECT value FROM settings WHERE key='session_token'").fetchone()
     token = row["value"] if row else ""
     if not token:
         return None
@@ -191,11 +193,40 @@ def decrypt_secret(con: sqlite3.Connection, value: str) -> str:
         return ""
 
 
+def hash_password(password: str, salt: str | None = None) -> str:
+    import hashlib, secrets
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200000)
+    return f"{salt}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    import hashlib, hmac
+    try:
+        salt, digest = stored.split("$")
+        calc = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200000).hex()
+        return hmac.compare_digest(calc, digest)
+    except Exception:
+        return False
+
+
+def set_admin(con: sqlite3.Connection, user: str, password: str):
+    con.execute("INSERT INTO settings(key, value) VALUES('admin_user', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (user,))
+    con.execute("INSERT INTO settings(key, value) VALUES('admin_hash', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (hash_password(password),))
+    con.commit()
+
+
+def verify_admin(con: sqlite3.Connection, user: str, password: str) -> bool:
+    s = load_settings(con)
+    return bool(s.get("admin_user")) and hmac.compare_digest(user, s["admin_user"]) and verify_password(password, s.get("admin_hash", ""))
+
+
 def masked_settings(con: sqlite3.Connection) -> dict:
     s = load_settings(con)
     if s.get("immich_api_key"):
         s["immich_api_key"] = MASK
-    s.pop("gate_token", None)  # nie ausliefern
+    s.pop("admin_hash", None)   # nie ausliefern
+    s.pop("session_token", None)
     s.pop("license_key", None)
     return s
 
