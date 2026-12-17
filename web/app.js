@@ -469,6 +469,13 @@ $("btnFachAdd").onclick = () => {
 $("faecherNeu").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnFachAdd").click(); } });
 
 $("btnLogout").onclick = () => { location.href = "/api/logout"; };
+$("btnReset").onclick = async () => {
+  if (!confirm("WIRKLICH alles zurücksetzen? Alle Arbeiten, Fotos, Einstellungen — Login bleibt. Danach startet die Einrichtung neu.")) return;
+  if (!confirm("Letzte Warnung: nicht rückgängig!")) return;
+  const r = await post("/api/reset", {});
+  if (r.ok) { toast("Zurückgesetzt — Einrichtung startet"); setTimeout(() => { $("setupOverlay").hidden = false; setupState.step = 0; renderSetup(); }, 800); }
+  else toast("Fehler", true);
+};
 $("btnDatenLoeschen").onclick = async () => {
   if (!confirm("WIRKLICH ALLE Daten löschen? Alle Arbeiten, Fotos und Einträge sind danach weg!")) return;
   if (!confirm("Letzte Warnung: nicht rückgängig zu machen. Wirklich löschen?")) return;

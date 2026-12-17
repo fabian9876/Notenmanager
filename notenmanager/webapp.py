@@ -211,6 +211,24 @@ document.getElementById('b').onclick = async () => {
         resp.delete_cookie(SESSION_COOKIE)  # neu anmelden mit neuem Zugang
         return resp
 
+    @app.post("/api/reset")
+    def werkseinstellungen():
+        """Alles zurücksetzen (Dokumente, Dateien, Settings) — Zugang bleibt. Danach: Setup."""
+        import shutil
+        con.execute("DELETE FROM documents")
+        con.execute("DELETE FROM arbeiten")
+        con.execute("DELETE FROM worker_heartbeat")
+        con.execute("DELETE FROM settings WHERE key NOT IN ('admin_user','admin_hash','session_token')")
+        con.commit()
+        for sub in ("Notenmanager", "zur_pruefung", "eingang", "export"):
+            d = data_root / sub
+            if d.exists():
+                shutil.rmtree(d)
+            d.mkdir(parents=True, exist_ok=True)
+        # onboarding + last_seen_version zurücksetzen -> Einführung erscheint
+        db.save_settings(con, {"onboarding_done": "0", "last_seen_version": ""})
+        return jsonify({"ok": True})
+
     @app.errorhandler(404)
     def nicht_gefunden(e):
         if request.path.startswith("/api/"):

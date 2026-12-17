@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="/static/style.css?v=2.4.1">
+  <link rel="stylesheet" href="/static/style.css?v=2.4.2">
 </head>
 <body>
   <header>
@@ -192,6 +192,7 @@
         </label>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button type="button" class="test" id="btnLogout">🔒 Abmelden</button>
+          <button type="button" class="test" id="btnReset" style="background:var(--error-soft);color:var(--error)">🔥 Werkseinstellungen (alles zurücksetzen + Einrichtung)</button>
           <button type="button" class="test" id="btnDatenLoeschen" style="background:var(--error-soft);color:var(--error)">🗑 Alle Daten löschen</button>
         </div>
         <p class="version" id="versionLine"></p>
@@ -252,6 +253,6 @@
 
   <div id="toasts"></div>
   <script src="/static/i18n.js"></script>
-  <script src="/static/app.js?v=2.4.1"></script>
+  <script src="/static/app.js?v=2.4.2"></script>
 </body>
 </html>
