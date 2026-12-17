@@ -44,6 +44,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         return d
 
     GATE_COOKIE = "nm_gate"
+    _gate_hits = {}  # ip -> [timestamps]
 
     @app.before_request
     def login_gate():
@@ -57,8 +58,15 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         s = db.load_settings(con)
         gp = s.get("gate_path", "")
         if gp and p == f"/{gp}":
+            import time
+            now = time.time()
+            hits = [t for t in _gate_hits.get(request.remote_addr, []) if now - t < 60]
+            if len(hits) >= 5:
+                return "<h1 style='font-family:sans-serif;text-align:center;margin-top:30vh'>⏳ 429</h1>", 429
+            _gate_hits[request.remote_addr] = hits + [now]
             resp = redirect("/")
-            resp.set_cookie(GATE_COOKIE, s.get("gate_token", ""), httponly=True, samesite="Strict")
+            resp.set_cookie(GATE_COOKIE, s.get("gate_token", ""), httponly=True, samesite="Strict",
+                            max_age=30 * 24 * 3600, secure=request.is_secure)
             return resp
         import hmac
         if hmac.compare_digest(request.cookies.get(GATE_COOKIE, ""), s.get("gate_token", "")):

@@ -114,6 +114,8 @@ def default_settings() -> dict:
         "onboarding_done": "0",
         "gate_path": "",
         "gate_token": "",
+        "mode": "lokal",
+        "language": "de",
     }
 
 
@@ -124,6 +126,8 @@ def load_settings(con: sqlite3.Connection) -> dict:
             s[key] = os.environ[env]
     for row in con.execute("SELECT key, value FROM settings"):
         s[row["key"]] = row["value"]
+    if s.get("immich_api_key"):
+        s["immich_api_key"] = decrypt_secret(con, s["immich_api_key"])
     try:
         s["faecher"] = json.loads(s["faecher"])
         if not isinstance(s["faecher"], list) or not s["faecher"]:
@@ -141,8 +145,10 @@ def save_settings(con: sqlite3.Connection, partial: dict) -> dict:
     for key, value in partial.items():
         if key not in default_settings():
             continue
-        if key == "immich_api_key" and value in ("", None, MASK):
-            continue
+        if key == "immich_api_key":
+            if value in ("", None, MASK):
+                continue
+            value = encrypt_secret(con, str(value))
         if key == "faecher" and isinstance(value, list):
             value = json.dumps(value, ensure_ascii=False)
         con.execute(
@@ -151,6 +157,37 @@ def save_settings(con: sqlite3.Connection, partial: dict) -> dict:
             (key, str(value)))
     con.commit()
     return load_settings(con)
+
+
+def _fernet(con: sqlite3.Connection):
+    """Schlüssel aus gate_token abgeleitet — Token roh aus DB (kein Rekursion)."""
+    import base64, hashlib
+    from cryptography.fernet import Fernet
+    row = con.execute("SELECT value FROM settings WHERE key='gate_token'").fetchone()
+    token = row["value"] if row else ""
+    if not token:
+        return None
+    digest = hashlib.pbkdf2_hmac("sha256", token.encode(), b"notenmanager-salt", 100000)
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_secret(con: sqlite3.Connection, value: str) -> str:
+    f = _fernet(con)
+    if not f or not value:
+        return value
+    return "enc:" + f.encrypt(value.encode()).decode()
+
+
+def decrypt_secret(con: sqlite3.Connection, value: str) -> str:
+    if not value or not value.startswith("enc:"):
+        return value
+    f = _fernet(con)
+    if not f:
+        return value
+    try:
+        return f.decrypt(value[4:].encode()).decode()
+    except Exception:
+        return ""
 
 
 def masked_settings(con: sqlite3.Connection) -> dict:

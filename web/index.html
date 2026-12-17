@@ -41,14 +41,15 @@
   </div>
 
   <nav class="bottomnav">
-    <a href="/" data-route="/" class="active"><span class="bn-ico">📚</span>Arbeiten</a>
-    <a href="/uebersicht" data-route="/uebersicht"><span class="bn-ico">📊</span>Übersicht</a>
-    <a href="/einstellungen" data-route="/einstellungen"><span class="bn-ico">⚙️</span>Einstell.<span id="updateDot" class="update-dot" hidden></span></a>
+    <a href="/" data-route="/" class="active"><span class="bn-ico">📚</span><span data-i18n="nav_arbeiten">Arbeiten</span></a>
+    <a href="/uebersicht" data-route="/uebersicht"><span class="bn-ico">📊</span><span data-i18n="nav_uebersicht">Übersicht</span></a>
+    <a href="/einstellungen" data-route="/einstellungen"><span class="bn-ico">⚙️</span><span data-i18n="nav_einstell">Einstell.</span><span id="updateDot" class="update-dot" hidden></span></a>
+    <a href="/about" data-route="/about"><span class="bn-ico">ℹ️</span><span data-i18n="nav_about">About</span></a>
   </nav>
 
   <main>
     <section class="view" id="view-arbeiten">
-      <div class="view-head"><h2>Arbeiten</h2><p>Fotos hochladen — die KI liest Fach, Datum und Note automatisch.</p></div>
+      <div class="view-head"><h2 data-i18n="h_arbeiten">Arbeiten</h2><p>Fotos hochladen — die KI liest Fach, Datum und Note automatisch.</p></div>
       <div class="upload">
         <label for="fotosGlobal" class="manuell-btn primary" style="cursor:pointer">📷 Fotos hochladen</label>
         <input type="file" id="fotosGlobal" multiple accept="image/*,.pdf,.heic,.heif,.tif,.tiff,.bmp,.gif,.webp hidden>
@@ -97,7 +98,7 @@
     </section>
 
     <section class="view" id="view-uebersicht" hidden>
-      <div class="view-head"><h2>Übersicht</h2><p>Alle einsortierten Arbeiten und der Durchschnitt pro Fach.</p></div>
+      <div class="view-head"><h2 data-i18n="h_uebersicht">Übersicht</h2><p>Alle einsortierten Arbeiten und der Durchschnitt pro Fach.</p></div>
       <div id="fachChips" class="chips" style="margin-bottom:12px"></div>
       <div id="verlaufBox" class="verlauf" hidden>
         <div class="verlauf-head"><b id="verlaufTitel"></b><button id="verlaufZu" type="button">✕</button></div>
@@ -114,9 +115,22 @@
     </section>
 
     <section class="view" id="view-einstellungen" hidden>
-      <div class="view-head"><h2>Einstellungen</h2><p>OCR-Engine, Dienste und Fächer.</p></div>
+      <div class="view-head"><h2 data-i18n="h_einstellungen">Einstellungen</h2><p>OCR-Engine, Dienste und Fächer.</p></div>
       <form class="settings" id="formSettings">
-        <label>OCR-Engine
+        <label><span data-i18n="sprache">Sprache</span>
+          <select id="language">
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="en">🇬🇧 English</option>
+          </select>
+        </label>
+        <label><span data-i18n="modus">Zugriff</span>
+          <select id="mode">
+            <option value="lokal" data-i18n="mode_lokal">🏠 Lokal (nur Heimnetz)</option>
+            <option value="cloud" data-i18n="mode_cloud">☁️ Cloud (über Internet erreichbar)</option>
+          </select>
+        </label>
+        <p id="cloudWarn" class="leer-hinweis" style="padding:10px 14px;font-size:13px" hidden></p>
+        <label><span data-i18n="engine">Erkennung</span> — OCR-Engine
           <select id="ocr_engine">
             <option value="off">✍️ Aus — nur manuell eintragen (schnellste Variante)</option>
             <option value="immich">Immich ML-OCR (nutzt deinen Immich-Server)</option>
@@ -163,6 +177,26 @@
         <p class="version" id="updateMsg"></p>
       </form>
     </section>
+    <section class="view" id="view-about" hidden>
+      <div class="view-head"><h2 data-i18n="h_about">About</h2></div>
+      <div class="karte" style="padding:18px;margin-bottom:14px">
+        <div style="font-size:2rem;text-align:center">🗂️</div>
+        <p id="aboutText" style="text-align:center"></p>
+        <p style="text-align:center;color:var(--label-2);font-size:13px" id="aboutVersion"></p>
+      </div>
+      <div class="karte" style="padding:16px 18px;margin-bottom:14px">
+        <b data-i18n="about_features">Funktionen</b>
+        <p id="aboutFeat" style="color:var(--label-2);font-size:14px"></p>
+      </div>
+      <div class="karte" style="padding:16px 18px;margin-bottom:14px">
+        <b data-i18n="about_security">Sicherheit</b>
+        <p id="aboutSec" style="color:var(--label-2);font-size:14px"></p>
+      </div>
+      <div class="karte" style="padding:16px 18px">
+        <b data-i18n="about_license">Lizenz</b>
+        <p style="color:var(--label-2);font-size:14px"><a href="https://github.com/fabian9876/Notenmanager/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="license">MIT License</a> · <span data-i18n="lokal_only">100 % lokal — keine Cloud</span></p>
+      </div>
+    </section>
   </main>
 
   <div id="setupOverlay" class="setup" hidden>
@@ -179,6 +213,7 @@
   </div>
 
   <div id="toasts"></div>
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js?v=2.4.1"></script>
 </body>
 </html>

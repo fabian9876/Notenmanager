@@ -72,6 +72,7 @@ sudo systemctl enable --now notenmanager
 | 📊 **Übersicht** | gruppiert pro Fach, Suche/Filter, Verlauf-Chart, Durchschnitt, CSV-Export, komplettes Löschen |
 | 📱 **PWA** | installierbar aufs Handy (Vollbild, Icon, Offline-Cache, Service Worker, Dark Mode) |
 | 🔒 **Sicherheit** | Login über geheime URL + HttpOnly-Cookie; ohne Login nur „404" |
+| 🌍 **Zweisprachig** | Deutsch/Englisch inkl. About-Seite; Setup-Wizard mit Wahl: Sprache, Lokal-vs-Cloud, OCR-Engine, Dienste, Fächer |
 | 🏠 **Home Assistant** | `export/sensoren.json` (Ø pro Fach) + REST-API |
 | 🔄 **Self-Update** | ein Klick in den Einstellungen |
 
