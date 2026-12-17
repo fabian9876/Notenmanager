@@ -71,7 +71,7 @@ const I18N = {
     tess_btn: "Install Tesseract", tess_hint: "Only needed for engine Tesseract — not in the default image.", tess_ok: "Tesseract installed", tess_anleitung: "Instructions: ",
   },
 };
-let LANG = localStorage.getItem("nm_lang") || "de";
+var LANG = localStorage.getItem("nm_lang") || "de";
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.de[key] || key; }
 function setLang(l) { LANG = l; localStorage.setItem("nm_lang", l); document.documentElement.lang = l; applyI18n(); }
 function applyI18n() {

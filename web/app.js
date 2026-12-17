@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+const $$ = (id) => { const el = $(id); return el || { hidden: true, style: {}, addEventListener() {}, set onclick(f) {}, set onsubmit(f) {}, set onchange(f) {}, click() {}, classList: { add() {}, remove() {}, toggle() {} } }; };
 function openLightbox(src) {
   const lb = document.createElement("div");
   lb.className = "lightbox";
