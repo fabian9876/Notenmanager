@@ -7,8 +7,10 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 FROM python:3.12-slim
 
 ARG INSTALL_TESSERACT=0
-# HTTPS-Mirror, falls Port 80 blockiert ist
-RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g; s|http://security.debian.org|https://security.debian.org|g' /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null; \
+# Mirror wählbar (Default: Cloudflare — deb.debian.org/Fastly ist in manchen Netzen blockiert)
+ARG APT_MIRROR=https://mirrors.cloudflare.com/debian
+ARG APT_SECURITY_MIRROR=https://mirrors.cloudflare.com/debian-security
+RUN sed -i "s|https\?://[a-z0-9.-]*debian[a-z0-9.-]*/debian-security|${APT_SECURITY_MIRROR}|g; s|https\?://[a-z0-9.-]*debian[a-z0-9.-]*/debian|${APT_MIRROR}|g" /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null; \
     apt-get update && apt-get install -y --no-install-recommends \
     poppler-utils \
     $(if [ "$INSTALL_TESSERACT" = "1" ]; then echo "tesseract-ocr tesseract-ocr-deu"; fi) \
