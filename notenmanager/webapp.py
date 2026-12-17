@@ -95,6 +95,30 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         _write_exports()
         return jsonify({"ok": True})
 
+    @app.get("/api/lizenz")
+    def lizenz_get():
+        from notenmanager import license
+        s = db.load_settings(con)
+        key = s.get("license_key", "")
+        if key:
+            v = license.verify(key)
+            if v and v.get("ok"):
+                p = v["payload"]
+                return jsonify({"plan": p["plan"], "kunde": p.get("sub", ""),
+                                "gueltig_bis": p.get("exp", 0), "cloud": True})
+            return jsonify({"plan": "selfhosted", "lizenz_fehler": v.get("fehler", "ungueltig") if v else "ungueltig"})
+        return jsonify({"plan": "selfhosted", "cloud": False})
+
+    @app.post("/api/lizenz")
+    def lizenz_post():
+        from notenmanager import license
+        key = (request.get_json(force=True) or {}).get("key", "").strip()
+        v = license.verify(key)
+        if not v or not v.get("ok"):
+            return jsonify({"ok": False, "fehler": "Lizenz ungültig oder abgelaufen"}), 400
+        db.save_settings(con, {"license_key": key})
+        return jsonify({"ok": True, "plan": v["payload"]["plan"]})
+
     @app.errorhandler(404)
     def nicht_gefunden(e):
         if request.path.startswith("/api/"):
@@ -144,6 +168,7 @@ def create_app(data_root: Path = config.DATA_ROOT, gate: bool = True) -> Flask:
         engine = s.get("ocr_engine", "ollama")
         return jsonify({
             "version": __version__,
+        "plan": db.load_settings(con).get("license_key") and "cloud" or "selfhosted",
             "engine": engine,
             "ocr_bereit": ocr_engine.ist_verfuegbar() if engine == "tesseract" else None,
             "ollama_erreichbar": ollama_client.ist_erreichbar(s["ollama_url"]),

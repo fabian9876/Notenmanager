@@ -26,7 +26,13 @@ const I18N = {
     feat_list: "🗂 Arbeiten mit Batch-Upload & Duplikat-Erkennung · 🤖 OCR wahlweise manuell/Tesseract/Immich/Ollama · 📁 Ablage pro Fach+Jahr · 📊 Übersicht mit Durchschnitt · 📱 PWA fürs Handy · 🔒 Login per geheimer URL · 🔄 Self-Update",
     sec_list: "Geheime Login-URL + HttpOnly-Cookie (Rate-Limit, 30 Tage Session) · Secrets (z. B. Immich-Key) verschlüsselt at rest (Fernet) · ohne Login nur 404 · Healthcheck ohne Login",
     license: "MIT License",
-  },
+    plan_title: "Pläne", plan_lokal_t: "🏠 Lokal / Self-Host", plan_cloud_t: "☁️ Notenmanager Cloud",
+    plan_lokal_p: "0 € — dauerhaft kostenlos. Selbst hosten (Docker auf PC/Pi), volle Kontrolle, MIT Open Source.",
+    plan_cloud_p: "Monatliches Abo — wir betreiben deinen Server (TLS, Backups, Updates). Du brauchst nur den Lizenz-Key.",
+    plan_cta_cloud: "☁️ Cloud anfragen", plan_cta_local: "⬇️ Self-Host Anleitung",
+    plan_active: "Aktiver Plan", plan_key: "Lizenz-Key (Cloud)", plan_verify: "Key prüfen", plan_valid: "gültig bis",
+    license_set_ok: "Lizenz aktiviert ✔", license_bad: "Key ungültig/abgelaufen",
+    feat_compare: "Lokal: alles · Cloud: alles + verwaltet",   },
   en: {
     nav_arbeiten: "Exams", nav_uebersicht: "Overview", nav_einstell: "Settings", nav_about: "About",
     h_arbeiten: "Exams", p_arbeiten: "Upload photos — the AI reads subject, date and grade automatically.",
@@ -53,7 +59,13 @@ const I18N = {
     feat_list: "🗂 Exams with batch upload & duplicate detection · 🤖 OCR: manual/Tesseract/Immich/Ollama · 📁 Filing per subject+year · 📊 Overview with averages · 📱 PWA for your phone · 🔒 Login via secret URL · 🔄 Self-update",
     sec_list: "Secret login URL + HttpOnly cookie (rate-limited, 30-day session) · Secrets (e.g. Immich key) encrypted at rest (Fernet) · 404 without login · Healthcheck without login",
     license: "MIT License",
-  },
+    plan_title: "Plans", plan_lokal_t: "🏠 Local / Self-Host", plan_cloud_t: "☁️ Notenmanager Cloud",
+    plan_lokal_p: "€0 — free forever. Self-host (Docker on PC/Pi), full control, MIT open source.",
+    plan_cloud_p: "Monthly subscription — we run your server (TLS, backups, updates). You just need the license key.",
+    plan_cta_cloud: "☁️ Request Cloud", plan_cta_local: "⬇️ Self-host guide",
+    plan_active: "Active plan", plan_key: "License key (Cloud)", plan_verify: "Verify key", plan_valid: "valid until",
+    license_set_ok: "License activated ✔", license_bad: "Key invalid/expired",
+    feat_compare: "Local: everything · Cloud: everything + managed",   },
 };
 let LANG = localStorage.getItem("nm_lang") || "de";
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.de[key] || key; }

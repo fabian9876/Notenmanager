@@ -168,6 +168,12 @@
         <div id="msg"></div>
         <button type="button" class="test" id="btnSetupNeu" style="margin-top:10px">👋 Einrichtung neu starten</button>
         <button type="button" class="test" id="btnUpdate" style="margin-top:10px">🔄 Update installieren & neu starten</button>
+        <label><span data-i18n="plan_key">Lizenz-Key (Cloud)</span>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <input id="license_key" type="password" placeholder="xxxx.yyyy" style="flex:1">
+            <button type="button" class="test" id="btnLicense" data-i18n="plan_verify">Key prüfen</button>
+          </div>
+        </label>
         <p class="version" id="gateLine"></p>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button type="button" class="test" id="btnLogout">🔒 Abmelden</button>
@@ -191,6 +197,23 @@
       <div class="karte" style="padding:16px 18px;margin-bottom:14px">
         <b data-i18n="about_security">Sicherheit</b>
         <p id="aboutSec" style="color:var(--label-2);font-size:14px"></p>
+      </div>
+      <div class="karte" style="padding:16px 18px;margin-bottom:14px">
+        <b data-i18n="plan_title">Pläne</b>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+          <div style="border:0.5px solid var(--line);border-radius:12px;padding:12px">
+            <b data-i18n="plan_lokal_t">🏠 Lokal / Self-Host</b>
+            <p style="font-size:13px;color:var(--label-2)" data-i18n="plan_lokal_p"></p>
+            <a class="manuell-btn" style="display:block;text-align:center;text-decoration:none;font-size:14px;padding:9px" href="https://github.com/fabian9876/Notenmanager#schnellstart" target="_blank" rel="noopener" data-i18n="plan_cta_local"></a>
+          </div>
+          <div style="border:1.5px solid var(--accent);border-radius:12px;padding:12px">
+            <b data-i18n="plan_cloud_t">☁️ Notenmanager Cloud</b>
+            <p style="font-size:13px;color:var(--label-2)" data-i18n="plan_cloud_p"></p>
+            <a class="manuell-btn" style="display:block;text-align:center;text-decoration:none;font-size:14px;padding:9px" href="mailto:fabian9876@users.noreply.github.com?subject=Cloud-Abo" data-i18n="plan_cta_cloud"></a>
+          </div>
+        </div>
+        <p style="font-size:12px;color:var(--label-2);margin-top:8px" data-i18n="feat_compare"></p>
+        <p id="planLine" style="font-size:13px;font-weight:600;color:var(--accent)"></p>
       </div>
       <div class="karte" style="padding:16px 18px">
         <b data-i18n="about_license">Lizenz</b>

@@ -116,6 +116,7 @@ def default_settings() -> dict:
         "gate_token": "",
         "mode": "lokal",
         "language": "de",
+        "license_key": "",
     }
 
 
@@ -195,6 +196,7 @@ def masked_settings(con: sqlite3.Connection) -> dict:
     if s.get("immich_api_key"):
         s["immich_api_key"] = MASK
     s.pop("gate_token", None)  # nie ausliefern
+    s.pop("license_key", None)
     return s
 
 

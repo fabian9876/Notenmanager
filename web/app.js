@@ -482,7 +482,11 @@ async function ladeAbout() {
   $("aboutFeat").textContent = t("feat_list");
   $("aboutSec").textContent = t("sec_list");
   const st = await (await fetch("/api/status")).json();
-  $("aboutVersion").textContent = `${t("version")} ${st.version} · ${st.engine}`;
+  $("aboutVersion").textContent = `${t("version")} ${st.version} · ${st.engine} · ${st.plan === "cloud" ? t("plan_cloud_t") : t("plan_lokal_t")}`;
+  const liz = await (await fetch("/api/lizenz")).json();
+  $("planLine").textContent = liz.plan === "cloud"
+    ? `${t("plan_active")}: ${t("plan_cloud_t")} — ${t("plan_valid")} ${new Date(liz.gueltig_bis * 1000).toLocaleDateString(LANG === "en" ? "en-GB" : "de-DE")}`
+    : `${t("plan_active")}: ${t("plan_lokal_t")} (0 €)`;
 }
 
 async function ladeSettings() {
@@ -522,6 +526,10 @@ $("formSettings").onsubmit = async (e) => {
 };
 $("mode").onchange = () => { $("cloudWarn").hidden = $("mode").value !== "cloud"; $("cloudWarn").textContent = t("cloud_warn"); };
 $("language").onchange = () => setLang($("language").value);
+$("btnLicense").onclick = async () => {
+  const r = await post("/api/lizenz", { key: $("license_key").value });
+  toast(r.ok ? t("license_set_ok") : t("license_bad"), !r.ok);
+};
 $("btnTest").onclick = async () => {
   const t = await (await fetch("/api/einstellungen/test")).json();
   $("msg").textContent = `Ollama: ${t.ollama ? "erreichbar" : "nicht erreichbar"} · Immich: ${t.immich ? "erreichbar" : "nicht erreichbar"}`;
