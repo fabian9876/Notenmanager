@@ -1,3 +1,4 @@
+import os
 import re
 import shutil
 import subprocess
@@ -74,6 +75,18 @@ def tesseract_verfuegbar() -> bool:
     return shutil.which("tesseract") is not None
 
 
+def _pdf_erste_seite_png(pdf_pfad, aufloesung=150):
+    import fitz  # PyMuPDF
+    doc = fitz.open(pdf_pfad)
+    if doc.page_count < 1:
+        raise RuntimeError("PDF enthaelt keine Seite")
+    pix = doc[0].get_pixmap(dpi=aufloesung)
+    import tempfile, os
+    fd, tmp = tempfile.mkstemp(suffix=".png"); os.close(fd)
+    pix.save(tmp)
+    return tmp
+
+
 def preview_jpg(pfad, ziel) -> Path:
     from PIL import Image
     try:
@@ -83,12 +96,11 @@ def preview_jpg(pfad, ziel) -> Path:
         pass
     p, z = Path(pfad), Path(ziel)
     if p.suffix.lower() == ".pdf":
-        with tempfile.TemporaryDirectory() as td:
-            subprocess.run(
-                ["pdftoppm", "-png", "-r", "150", "-f", "1", "-l", "1", str(p), f"{td}/s"],
-                check=True, timeout=120)
-            seite = sorted(Path(td).glob("s*.png"))[0]
+        seite = _pdf_erste_seite_png(p)
+        try:
             Image.open(seite).convert("RGB").save(z, quality=88)
+        finally:
+            os.unlink(seite)
     else:
         try:
             Image.open(p).convert("RGB").save(z, quality=88)
@@ -106,14 +118,16 @@ def preview_jpg(pfad, ziel) -> Path:
 
 
 def pdf_text(pdf_pfad, sprache: str = "deu") -> str:
-    with tempfile.TemporaryDirectory() as td:
-        subprocess.run(
-            ["pdftoppm", "-png", "-r", "200", "-f", "1", "-l", "1", str(pdf_pfad), f"{td}/seite"],
-            check=True, timeout=180)
-        seiten = sorted(Path(td).glob("seite*.png"))
-        if not seiten:
-            raise RuntimeError("PDF enthält keine Seite")
-        return bild_text(seiten[0], sprache)
+    import fitz  # PyMuPDF: eingebetteten Text direkt lesen, sonst rendern+OCR
+    doc = fitz.open(pdf_pfad)
+    text = "\n".join(page.get_text() for page in doc).strip()
+    if len(text) > 20:
+        return text
+    seite = _pdf_erste_seite_png(pdf_pfad, aufloesung=200)
+    try:
+        return bild_text(seite, sprache)
+    finally:
+        os.unlink(seite)
 
 
 def datei_text(pfad, sprache: str = "deu") -> str:

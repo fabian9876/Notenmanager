@@ -4,3 +4,4 @@ pillow-heif==1.9.0
 pillow>=10.0
 docker>=7.1
 cryptography>=42
+pymupdf>=1.24
